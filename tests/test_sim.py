@@ -1,0 +1,111 @@
+import unittest
+
+from evoscape import Genome, Physiology, Simulation, Stats, make_scenario
+from evoscape.creatures import Creature
+
+
+class EnergyAccountingTests(unittest.TestCase):
+    def assertBalanced(self, sim):
+        self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), delta=1e-6)
+
+    def test_ledger_balances_every_tick_with_predation(self):
+        sim = make_scenario("meadow", seed=3)
+        for _ in range(150):
+            sim.step()
+            self.assertBalanced(sim)
+            self.assertTrue(all(c.energy >= 0 for c in sim.creatures))
+        self.assertGreater(sim.ledger.food_eaten, 0)
+        self.assertGreater(sim.births, 0)
+
+    def test_ledger_balances_without_predation(self):
+        sim = make_scenario("rich", seed=2)
+        sim.run(200)
+        self.assertBalanced(sim)
+        self.assertEqual(sim.kills, 0)
+        self.assertEqual(sim.ledger.predation_gain, 0.0)
+
+    def test_food_removed_equals_food_eaten(self):
+        sim = Simulation(20, 20, population=30, seed=5, predation=False,
+                         food={"growth_rate": 0.0, "spore": 0.0, "initial_fill": 1.0})
+        before = sim.food.total()
+        sim.run(40)
+        eaten = sim.ledger.food_eaten / sim.phys.food_energy
+        self.assertAlmostEqual(before - sim.food.total(), eaten, places=6)
+
+    def test_starving_creature_dies_with_zero_energy(self):
+        sim = Simulation(10, 10, population=0, seed=1, predation=False,
+                         food={"capacity": 0.0, "spore": 0.0})
+        sim._spawn(Genome(), 5.0, 5.0, 0.2, 0, None)
+        sim.initial_energy = sim.total_energy()
+        sim.run(50)
+        self.assertEqual(sim.population(), 0)
+        self.assertEqual(sim.deaths, 1)
+        self.assertAlmostEqual(sim.expected_energy(), 0.0, places=9)
+
+    def test_reproduction_splits_energy_and_charges_birth_cost(self):
+        phys = Physiology()
+        sim = Simulation(10, 10, population=0, seed=1, predation=False, physiology=phys,
+                         food={"capacity": 0.0, "spore": 0.0})
+        parent = sim._spawn(Genome(), 5.0, 5.0, phys.max_energy(Genome()), 0, None)
+        sim.initial_energy = sim.total_energy()
+        sim.step()
+        self.assertEqual(sim.population(), 2)
+        child = [c for c in sim.creatures if c is not parent][0]
+        self.assertEqual(child.parent, parent.id)
+        self.assertEqual(child.generation, 1)
+        self.assertAlmostEqual(child.energy, parent.energy)
+        self.assertGreater(sim.ledger.birth_cost, 0)
+        self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), places=9)
+
+    def test_predator_eats_smaller_creature(self):
+        sim = Simulation(10, 10, population=0, seed=1, physiology=Physiology(),
+                         food={"capacity": 0.0, "spore": 0.0})
+        big = sim._spawn(Genome(speed=0.5, size=2.0), 5.0, 5.0, 3.0, 0, None)
+        small = sim._spawn(Genome(speed=0.1, size=1.0), 5.3, 5.0, 2.0, 0, None)
+        sim.initial_energy = sim.total_energy()
+        sim.step()
+        self.assertEqual(sim.kills, 1)
+        self.assertFalse(small.alive)
+        self.assertIn(big, sim.creatures)
+        self.assertGreater(sim.ledger.predation_gain, 0)
+        self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), places=9)
+
+
+class DeterminismTests(unittest.TestCase):
+    def test_same_seed_same_history(self):
+        a = make_scenario("meadow", seed=11).run(120)
+        b = make_scenario("meadow", seed=11).run(120)
+        sig = lambda s: [(c.id, round(c.x, 9), round(c.y, 9), round(c.energy, 9)) for c in s.creatures]
+        self.assertEqual(sig(a), sig(b))
+        c = make_scenario("meadow", seed=12).run(120)
+        self.assertNotEqual(sig(a), sig(c))
+
+
+class SelectionTests(unittest.TestCase):
+    def test_mean_speed_rises_when_food_is_sparse(self):
+        sim = make_scenario("sparse", seed=1)
+        stats = Stats(sample_every=50).attach(sim)
+        sim.run(1500)
+        start = stats.series[0]["speed"]
+        end = stats.series[-1]["speed"]
+        self.assertGreater(sim.population(), 20)
+        self.assertGreater(end, start + 0.1, "speed %.3f -> %.3f" % (start, end))
+        gens = stats.generations
+        self.assertGreater(gens[-1]["generation"], 5)
+        late = [g for g in gens if g["count"] >= 10][-1]
+        self.assertGreater(late["speed"], gens[0]["speed"])
+
+
+class StatsTests(unittest.TestCase):
+    def test_generation_counts_match_births(self):
+        sim = make_scenario("rich", seed=4)
+        stats = Stats(sample_every=10).attach(sim)
+        sim.run(100)
+        total = sum(g["count"] for g in stats.generations)
+        self.assertEqual(total, 120 + sim.births)
+        self.assertEqual(len(stats.series), 11)
+        self.assertEqual(sum(stats.deaths_by_cause.values()), sim.deaths)
+
+
+if __name__ == "__main__":
+    unittest.main()
