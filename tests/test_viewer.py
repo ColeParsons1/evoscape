@@ -1,0 +1,57 @@
+import base64
+import contextlib
+import io
+import json
+import os
+import re
+import tempfile
+import unittest
+import xml.dom.minidom
+
+from evoscape import Stats, make_scenario
+from evoscape.cli import main
+from evoscape.viewer import FrameRecorder, build_report, line_chart_svg
+
+
+class ViewerTests(unittest.TestCase):
+    def test_recorder_packs_five_bytes_per_creature(self):
+        sim = make_scenario("rich", seed=1)
+        rec = FrameRecorder(every=5, food_every=2).attach(sim)
+        sim.run(20)
+        self.assertEqual(rec.ticks, [0, 5, 10, 15, 20])
+        self.assertEqual(len(base64.b64decode(rec.frames[-1])), 5 * sim.population())
+        self.assertEqual(len(rec.food), 3)
+        self.assertEqual(len(rec.food[0]), sim.width * sim.height)
+
+    def test_report_is_self_contained_with_valid_svg(self):
+        sim = make_scenario("meadow", seed=2)
+        stats = Stats(10).attach(sim)
+        rec = FrameRecorder(5).attach(sim)
+        sim.run(60)
+        html = build_report(sim, stats, rec, scenario="meadow")
+        self.assertTrue(html.startswith("<!DOCTYPE html>"))
+        self.assertNotIn("<script src", html)
+        svgs = re.findall(r"<svg.*?</svg>", html, re.S)
+        self.assertEqual(len(svgs), 7)
+        for s in svgs:
+            xml.dom.minidom.parseString(s)
+        data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
+        self.assertEqual(len(data["frames"]), 13)
+
+    def test_chart_handles_flat_and_empty_series(self):
+        xml.dom.minidom.parseString(line_chart_svg([("a", "#fff", [(0, 1.0), (10, 1.0)])], "flat"))
+        xml.dom.minidom.parseString(line_chart_svg([("a", "#fff", [])], "empty"))
+
+    def test_cli_writes_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "r.html")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["run", "--scenario", "rich", "--ticks", "40", "--out", out])
+            self.assertEqual(rc, 0)
+            self.assertIn("energy ledger check", buf.getvalue())
+            self.assertGreater(os.path.getsize(out), 5000)
+
+
+if __name__ == "__main__":
+    unittest.main()
