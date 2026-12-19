@@ -43,6 +43,12 @@ class ViewerTests(unittest.TestCase):
             xml.dom.minidom.parseString(s)
         data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
         self.assertEqual(len(data["frames"]), 13)
+        meta = json.loads(re.search(r"const META = (\{.*?\});\n", html, re.S).group(1))
+        self.assertEqual(sorted(meta["selection"]), ["metabolism", "sense", "size", "speed"])
+        self.assertEqual(meta["lives"], len(stats.lives))
+        self.assertAlmostEqual(meta["selection"]["size"],
+                               round(stats.selection_differentials()["size"], 3))
+        self.assertAlmostEqual(meta["bimodality"]["speed"], round(stats.series[-1]["speed_bc"], 3))
 
     def test_replay_has_keyboard_stepping(self):
         sim = make_scenario("rich", seed=1)

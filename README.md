@@ -22,7 +22,7 @@ python3 -m unittest discover -s tests -v
   tick (creature energy = initial + inflow − outflow, checked to ~1e-9,
   with and without predation), food removed must equal food eaten,
   regrowth must never exceed per-cell capacity. Without this, any trait
-  trend is an accounting artifact. All 20 tests pass (~22 s) as of the
+  trend is an accounting artifact. All 54 tests pass (~47 s) as of the
   last run.
 - The seeded selection test: mean speed must rise by more than 0.1 in
   the sparse scenario (seed 1, 1500 ticks).
@@ -146,7 +146,7 @@ generations reached: 17
 bimodality at the end (>0.556 hints at morphs): speed 0.36  sense 0.29  metabolism 0.58*  size 0.34
 selection differential over 1037 finished lives (SD units): speed +0.12  sense +0.05  metabolism -0.17  size +0.22
 energy ledger check: actual - expected = 2.27e-09
-wrote report.html (539.6 KB)
+wrote report.html (540.3 KB)
 ```
 
 ```
@@ -167,7 +167,7 @@ generations reached: 16
 bimodality at the end (>0.556 hints at morphs): speed 0.46  sense 0.49  metabolism 0.50  size 0.48
 selection differential over 526 finished lives (SD units): speed +0.14  sense +0.12  metabolism -0.23  size -0.29
 energy ledger check: actual - expected = -5.05e-10
-wrote report-sparse.html (510.6 KB)
+wrote report-sparse.html (511.2 KB)
 ```
 
 ### Selection vs drift experiment
@@ -266,6 +266,8 @@ then open <http://localhost:8000/report.html> (meadow) or
 run, drag the scrubber to jump, step with the arrow keys (shift steps 10 frames, Home/End
 jump to the ends), and use "colour by" to switch the creature colouring
 between speed, sense, size and metabolism; the colour bar shows the range seen in the run. The charts
+The run summary panel also lists each trait's selection differential and final bimodality
+coefficient (starred above 5/9). The charts
 below the replay show population, standing food, each trait mean over time, and the mean
 traits of each generation at birth, plus a fitness landscape: finished lives split into
 trait quintiles with the mean offspring of each (in the sparse report the smallest-bodied
@@ -291,7 +293,7 @@ for row in stats.generations[:3]:
 ```
 $ python3 -m unittest discover -s tests -v
 ...
-Ran 20 tests in 26.369s
+Ran 54 tests in 46.936s
 
 OK
 ```
@@ -301,7 +303,11 @@ mutation determinism and clamping; costs scale with traits; the energy ledger ba
 every tick (with and without predation), food removed equals food eaten, starvation,
 reproduction energy split and birth cost, a predator eating a smaller creature; seeded
 determinism; a selection test (mean speed rises by more than 0.1 in the sparse scenario,
-seed 1, 1500 ticks); per-generation bookkeeping; report structure, valid SVG and the CLI.
+seed 1, 1500 ticks); the replicated selection-vs-drift experiment (sparse, seeds 1-3,
+neutral controls); permutation p-values, selection differentials, fitness landscapes and
+bimodality against reference cases; seasons, the population cap, parameter validation,
+neutral bodies; per-generation bookkeeping; report structure, valid SVG, the CSV export
+and the CLI.
 
 ## Roadmap
 

@@ -185,6 +185,11 @@ def build_report(sim, stats, recorder, title="evoscape report", scenario=""):
         "ledger": dict((k, round(v, 3)) for k, v in led.items()),
         "energyError": sim.total_energy() - sim.expected_energy(),
         "deathCauses": stats.deaths_by_cause, "traits": trait_rows,
+        "lives": len(stats.lives),
+        "selection": dict((k, None if v != v else round(v, 3))
+                          for k, v in stats.selection_differentials().items()),
+        "bimodality": dict((t, None if last.get(t + "_bc") != last.get(t + "_bc")
+                            else round(last.get(t + "_bc"), 3)) for t in TRAITS),
     }
     data = json.dumps(payload, separators=(",", ":"))
     html = (_HTML.replace("__TITLE__", title)
@@ -370,6 +375,10 @@ const DATA = __DATA__;
   Object.keys(META.deathCauses).forEach(k => rows.push(["  died: " + k, META.deathCauses[k]]));
   let html = rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
   html += "<tr><th>trait</th><th>start &rarr; end</th></tr>" + META.traits.map(t => "<tr><td>" + t[0] + "</td><td>" + t[1] + " &rarr; " + (t[2] === null ? "extinct" : t[2]) + "</td></tr>").join("");
+  const fmt = (v, sign) => v === null || v === undefined ? "n/a" : (sign && v > 0 ? "+" : "") + v.toFixed(2);
+  html += "<tr><th>trait</th><th title='cov(trait, offspring) / (mean offspring &times; SD) over " + META.lives + " finished lives'>selection (SD) &middot; bimodality</th></tr>" +
+    Object.keys(META.selection).map(t => "<tr><td>" + t + "</td><td>" + fmt(META.selection[t], true) + " &middot; " +
+      fmt(META.bimodality[t]) + (META.bimodality[t] > 5 / 9 ? " *" : "") + "</td></tr>").join("");
   $("summary").innerHTML = html;
   $("ledger").innerHTML = Object.keys(META.ledger).map(k => "<tr><td>" + k.replace("_", " ") + "</td><td>" + META.ledger[k] + "</td></tr>").join("");
   $("err").textContent = "ledger vs. actual creature energy: " + META.energyError.toExponential(2);
