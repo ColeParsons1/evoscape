@@ -43,8 +43,8 @@ python3 -m unittest discover -s tests -v
 population/food/births/deaths/kills time series, mean *and* standard
 deviation of every trait per sample, per-generation trait means at birth,
 deaths by cause, generations reached, and the ledger residual. Scale: a
-1500-tick meadow run with ~100–140 creatures simulates in 5.9 s and
-reaches 17 generations (sparse: 3.7 s, 16 generations); runs are fully
+1500-tick meadow run with ~100–140 creatures simulates in 6–8 s and
+reaches 17 generations (sparse: 4–5 s, 16 generations); runs are fully
 deterministic per seed. The bar not yet met: a fitness-landscape
 measurement (trait value vs. reproductive success surface) and a
 speciation/adaptive-radiation metric — both are roadmap items below.
@@ -136,13 +136,14 @@ scenario meadow, seed 1: 140 creatures on a 72x48 world
   tick   900  pop   96  speed 1.644  sense 2.205  metabolism 0.817  size 2.360
   tick  1200  pop  104  speed 1.528  sense 2.279  metabolism 0.695  size 2.453
   tick  1500  pop  106  speed 1.386  sense 2.342  metabolism 0.581  size 2.465
-simulated 1500 ticks in 5.9s
+simulated 1500 ticks in 7.5s
 tick 1500: population 106, food 167.0, births 1003, deaths 1037, kills 817
   speed      1.018 -> 1.386  (+36.2%)
   sense      1.990 -> 2.342  (+17.7%)
   metabolism 1.015 -> 0.581  (-42.8%)
   size       1.012 -> 2.465  (+143.5%)
 generations reached: 17
+bimodality at the end (>0.556 hints at morphs): speed 0.36  sense 0.29  metabolism 0.58*  size 0.34
 selection differential over 1037 finished lives (SD units): speed +0.12  sense +0.05  metabolism -0.17  size +0.22
 energy ledger check: actual - expected = 2.27e-09
 wrote report.html (539.6 KB)
@@ -150,19 +151,20 @@ wrote report.html (539.6 KB)
 
 ```
 $ python3 -m evoscape run --scenario sparse --seed 1 --ticks 1500 --out report-sparse.html
-scenario sparse, seed 1: 120 creatures on a 64x48 world
+scenario sparse, seed 1: 120 creatures on a 64x48 world, no predation
   tick   300  pop  145  speed 1.105  sense 1.983  metabolism 0.993  size 0.943
   tick   600  pop   76  speed 1.219  sense 2.174  metabolism 0.860  size 0.869
   tick   900  pop   67  speed 1.196  sense 2.463  metabolism 0.795  size 0.774
   tick  1200  pop   76  speed 1.192  sense 2.424  metabolism 0.754  size 0.660
   tick  1500  pop   79  speed 1.230  sense 2.283  metabolism 0.712  size 0.592
-simulated 1500 ticks in 3.7s
+simulated 1500 ticks in 4.9s
 tick 1500: population 79, food 53.8, births 485, deaths 526, kills 0
   speed      1.028 -> 1.230  (+19.7%)
   sense      1.985 -> 2.283  (+15.0%)
   metabolism 1.019 -> 0.712  (-30.1%)
   size       1.016 -> 0.592  (-41.7%)
 generations reached: 16
+bimodality at the end (>0.556 hints at morphs): speed 0.46  sense 0.49  metabolism 0.50  size 0.48
 selection differential over 526 finished lives (SD units): speed +0.14  sense +0.12  metabolism -0.23  size -0.29
 energy ledger check: actual - expected = -5.05e-10
 wrote report-sparse.html (510.6 KB)
@@ -195,6 +197,10 @@ mutate and are inherited but have no effect on the body. A trait gets the `selec
 verdict only if its mean shift lies outside the drift envelope (|neutral mean| + `--k`
 neutral SDs, default 2) and all replicates moved the same way. `--seeds` accepts `5`,
 `3-7` or `1,4,9`; `--json` prints every number.
+
+The bimodality line is Sarle's coefficient for each trait at the end of the run (normal
+1/3, uniform 5/9); values above 5/9 are starred as a first hint that the population is
+splitting into morphs, as metabolism just does in the meadow.
 
 The selection differential line is measured directly from finished lives: for each trait,
 cov(trait, offspring) / (mean offspring x trait SD), i.e. how far one generation of
@@ -232,13 +238,14 @@ scenario meadow, seed 1: 140 creatures on a 72x48 world, no predation
   tick   900  pop  165  speed 1.101  sense 2.109  metabolism 0.748  size 0.672
   tick  1200  pop  201  speed 1.090  sense 1.992  metabolism 0.630  size 0.611
   tick  1500  pop  224  speed 1.066  sense 1.874  metabolism 0.554  size 0.559
-simulated 1500 ticks in 7.7s
+simulated 1500 ticks in 7.6s
 tick 1500: population 224, food 55.6, births 1017, deaths 933, kills 0
   speed      1.018 -> 1.066  (+4.7%)
   sense      1.990 -> 1.874  (-5.8%)
   metabolism 1.015 -> 0.554  (-45.4%)
   size       1.012 -> 0.559  (-44.8%)
 generations reached: 14
+bimodality at the end (>0.556 hints at morphs): speed 0.39  sense 0.37  metabolism 0.49  size 0.43
 selection differential over 933 finished lives (SD units): speed +0.02  sense -0.02  metabolism -0.31  size -0.31
 energy ledger check: actual - expected = 5.09e-09
 ```
@@ -304,10 +311,9 @@ selection, each landing as a new scored experiment in the harness:
 * **Fitness-landscape measurement**: done as quintile profiles and
       selection differentials over the whole run; next, per-generation
       landscapes and multivariate gradients (regression on all traits)
-* **Speciation / adaptive-radiation metric**: cluster the trait
-      distribution (or a neutral marker gene) over generations and track
-      cluster count and variance — the meadow size arms race should split
-      into size morphs
+* **Speciation / adaptive-radiation metric**: every sample now carries
+      Sarle's bimodality coefficient per trait; next, cluster the trait
+      distribution (or a neutral marker gene) to count morphs over time
 * **Statistical tests in the suite**: done for sparse (3 seeds, 800
       ticks, speed/metabolism/size must beat the neutral envelope in every
       seed); next, the same for the meadow size arms race

@@ -4,7 +4,9 @@ import math
 
 from .creatures import TRAITS
 
-__all__ = ["Stats", "mean_sd", "selection_differential"]
+__all__ = ["Stats", "mean_sd", "selection_differential", "bimodality"]
+
+BIMODAL_THRESHOLD = 5.0 / 9.0   # Sarle's coefficient of a uniform distribution
 
 
 def mean_sd(values):
@@ -33,6 +35,29 @@ def selection_differential(values, fitness):
         return float("nan")
     cov = sum((z - mz) * (w - mw) for z, w in zip(values, fitness)) / n
     return cov / (mw * sz)
+
+
+def bimodality(values):
+    """Sarle's bimodality coefficient ``(g^2 + 1) / (k + 3 (n-1)^2 / ((n-2)(n-3)))``.
+
+    ``g`` is the sample skewness and ``k`` the sample excess kurtosis (both
+    bias-corrected).  A normal distribution scores 1/3; values above 5/9 (a
+    uniform distribution) suggest two or more modes, the first hint of a
+    population splitting into morphs.  ``nan`` for fewer than 4 values or no
+    variance.
+    """
+    n = len(values)
+    if n < 4:
+        return float("nan")
+    m = sum(values) / float(n)
+    m2 = sum((v - m) ** 2 for v in values) / n
+    if m2 <= 0:
+        return float("nan")
+    m3 = sum((v - m) ** 3 for v in values) / n
+    m4 = sum((v - m) ** 4 for v in values) / n
+    g = m3 / m2 ** 1.5 * math.sqrt(n * (n - 1)) / (n - 2)
+    k = ((n + 1) * (m4 / m2 ** 2 - 3) + 6) * (n - 1) / float((n - 2) * (n - 3))
+    return (g * g + 1) / (k + 3.0 * (n - 1) ** 2 / ((n - 2) * (n - 3)))
 
 
 class Stats(object):
@@ -122,6 +147,7 @@ class Stats(object):
             m, sd = mean_sd(list(col))
             row[name] = m
             row[name + "_sd"] = sd
+            row[name + "_bc"] = bimodality(list(col))
         self.series.append(row)
 
     @property
@@ -171,6 +197,11 @@ class Stats(object):
                 lines.append("  %-10s %.3f -> extinct" % (name, a))
         gens = self.generations
         lines.append("generations reached: %d" % gens[-1]["generation"])
+        bc = [(t, last[t + "_bc"]) for t in TRAITS if last[t + "_bc"] == last[t + "_bc"]]
+        if bc:
+            lines.append("bimodality at the end (>%.3f hints at morphs): %s" % (
+                BIMODAL_THRESHOLD, "  ".join("%s %.2f%s" % (t, v, "*" if v > BIMODAL_THRESHOLD else "")
+                                             for t, v in bc)))
         sel = self.selection_differentials()
         if self.lives:
             lines.append("selection differential over %d finished lives (SD units): %s" % (

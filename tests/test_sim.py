@@ -198,6 +198,31 @@ class PopulationCapTests(unittest.TestCase):
         self.assertEqual(make_scenario("sparse", seed=1).run(50).blocked_births, 0)
 
 
+class BimodalityTests(unittest.TestCase):
+    def test_reference_shapes(self):
+        import random
+        from evoscape.stats import bimodality, BIMODAL_THRESHOLD
+        rng = random.Random(1)
+        normal = [rng.gauss(0, 1) for _ in range(4000)]
+        self.assertAlmostEqual(bimodality(normal), 1 / 3.0, delta=0.03)
+        uniform = [rng.random() for _ in range(4000)]
+        self.assertAlmostEqual(bimodality(uniform), BIMODAL_THRESHOLD, delta=0.03)
+        morphs = [rng.gauss(0.6, 0.05) for _ in range(500)] + [rng.gauss(2.0, 0.1) for _ in range(500)]
+        self.assertGreater(bimodality(morphs), 0.8)
+
+    def test_undefined_cases(self):
+        from evoscape.stats import bimodality
+        for vals in ([], [1, 2, 3], [2, 2, 2, 2, 2]):
+            b = bimodality(vals)
+            self.assertTrue(b != b, vals)
+
+    def test_samples_carry_bimodality(self):
+        sim = make_scenario("rich", seed=1)
+        stats = Stats(sample_every=10).attach(sim)
+        sim.run(10)
+        self.assertTrue(0 < stats.series[-1]["size_bc"] < 1)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)
