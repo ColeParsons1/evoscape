@@ -126,8 +126,10 @@ class Simulation(object):
             if f > threshold:
                 score = f / (1.0 + d)
                 if score > best_score:
-                    best_score, best = score * self.phys.food_energy, (cx + dx + 0.5, cy + dy + 0.5)
-        return best, best_score
+                    best_score, best = score, (cx + dx + 0.5, cy + dy + 0.5)
+        # compare like with like while searching, then convert to energy so the
+        # score can be weighed against prey (which is scored in energy too)
+        return best, best_score * self.phys.food_energy
 
     def _neighbours(self, c, buckets):
         bx, by = int(c.x) // _BUCKET, int(c.y) // _BUCKET

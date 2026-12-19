@@ -71,6 +71,20 @@ class EnergyAccountingTests(unittest.TestCase):
         self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), places=9)
 
 
+class ForagingTests(unittest.TestCase):
+    def test_best_food_cell_wins_regardless_of_food_energy(self):
+        for food_energy in (1.0, 2.0, 0.5):
+            phys = Physiology(food_energy=food_energy)
+            sim = Simulation(12, 12, population=0, seed=1, predation=False, physiology=phys,
+                             food={"capacity": 1.0, "initial_fill": 0.0, "spore": 0.0})
+            c = sim._spawn(Genome(sense=4.0), 5.5, 5.5, 1.0, 0, None)
+            sim.food.food[sim.food.index(6, 5)] = 0.3    # near, small: score 0.3 / 2
+            sim.food.food[sim.food.index(8, 5)] = 1.0    # far, rich:   score 1.0 / 4
+            target, score = sim._find_food(c)
+            self.assertEqual(target, (8.5, 5.5), food_energy)
+            self.assertAlmostEqual(score, 0.25 * food_energy)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)
