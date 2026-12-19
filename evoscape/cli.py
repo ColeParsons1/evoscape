@@ -3,6 +3,8 @@
 import argparse
 import time
 
+from . import experiment as _experiment
+from .creatures import TRAITS
 from .sim import SCENARIOS, make_scenario
 from .stats import Stats
 from .viewer import FrameRecorder, write_report
@@ -16,6 +18,48 @@ def _positive(text):
     if n < 1:
         raise argparse.ArgumentTypeError("must be at least 1, got %d" % n)
     return n
+
+
+def _seeds(text):
+    """``5`` (seeds 1..5), ``3-7`` or ``1,4,9``."""
+    try:
+        if "," in text:
+            seeds = [int(t) for t in text.split(",") if t.strip()]
+        elif "-" in text.strip("-"):
+            a, b = text.split("-", 1)
+            seeds = list(range(int(a), int(b) + 1))
+        else:
+            seeds = list(range(1, int(text) + 1))
+    except ValueError:
+        raise argparse.ArgumentTypeError("seeds look like 5, 3-7 or 1,4,9; got %r" % text)
+    if not seeds:
+        raise argparse.ArgumentTypeError("no seeds in %r" % text)
+    return seeds
+
+
+def cmd_experiment(args):
+    t0 = time.time()
+    res = _experiment.run_experiment(args.scenario, args.seeds, args.ticks, args.k)
+    if args.json:
+        import json
+        print(json.dumps(res, indent=2, sort_keys=True))
+        return 0
+    print("experiment: %s, seeds %s, %d ticks, observed vs neutral control (%.1fs)" % (
+        args.scenario, ",".join(str(s) for s in args.seeds), args.ticks, time.time() - t0))
+    for label, rows in (("observed", res["observed"]), ("neutral", res["neutral"])):
+        for seed, shift in rows:
+            if shift is None:
+                print("  %-8s seed %-3d extinct" % (label, seed))
+            else:
+                print("  %-8s seed %-3d " % (label, seed) +
+                      "  ".join("%s %+6.1f%%" % (t, shift[t]) for t in TRAITS))
+    print("  %-10s %9s %9s %9s %6s  verdict" % ("trait", "observed", "neutral", "envelope", "agree"))
+    for t in TRAITS:
+        v = res["verdicts"][t]
+        print("  %-10s %+8.1f%% %+8.1f%% %8.1f%% %3d/%-2d  %s" % (
+            t, v["observed_mean"], v["neutral_mean"], v["envelope"], v["same_direction"],
+            v["replicates"], v["verdict"]))
+    return 0
 
 
 def cmd_scenarios(args):
@@ -67,6 +111,15 @@ def build_parser():
     r.add_argument("--frame-every", type=_positive, default=5, help="replay frame interval (ticks)")
     r.add_argument("--out", help="write report.html here")
     r.set_defaults(func=cmd_run)
+
+    e = sub.add_parser("experiment", help="replicate a scenario with a neutral drift control")
+    e.add_argument("--scenario", default="sparse", choices=sorted(SCENARIOS))
+    e.add_argument("--seeds", type=_seeds, default=_seeds("3"),
+                   help="5 (seeds 1-5), 3-7, or 1,4,9 (default 3)")
+    e.add_argument("--ticks", type=_positive, default=800)
+    e.add_argument("--k", type=float, default=2.0, help="envelope width in neutral SDs")
+    e.add_argument("--json", action="store_true", help="print results as JSON")
+    e.set_defaults(func=cmd_experiment)
     return p
 
 

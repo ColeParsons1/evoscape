@@ -43,5 +43,31 @@ class ShiftTests(unittest.TestCase):
         self.assertAlmostEqual(shift["size"], 100 * (b["size"] - a["size"]) / a["size"])
 
 
+class CliTests(unittest.TestCase):
+    def test_seed_specs(self):
+        from evoscape.cli import _seeds
+        self.assertEqual(_seeds("3"), [1, 2, 3])
+        self.assertEqual(_seeds("4-6"), [4, 5, 6])
+        self.assertEqual(_seeds("2,9"), [2, 9])
+
+    def test_experiment_command_prints_verdicts(self):
+        import contextlib, io, json
+        from evoscape.cli import main
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = main(["experiment", "--scenario", "rich", "--seeds", "2", "--ticks", "30"])
+        self.assertEqual(rc, 0)
+        text = out.getvalue()
+        self.assertIn("observed vs neutral control", text)
+        self.assertEqual(text.count("neutral  seed"), 2)
+        self.assertEqual(sum(1 for line in text.splitlines()
+                             if line.rstrip().endswith(("selection", "drift"))), 4)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(["experiment", "--scenario", "rich", "--seeds", "1", "--ticks", "10", "--json"])
+        doc = json.loads(out.getvalue())
+        self.assertEqual(sorted(doc["verdicts"]), ["metabolism", "sense", "size", "speed"])
+
+
 if __name__ == "__main__":
     unittest.main()

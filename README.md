@@ -34,7 +34,10 @@ python3 -m unittest discover -s tests -v
   selection replicates. The two scenarios push the same starting gene pool
   in *opposite* directions (meadow: size +143.5%, metabolism −42.8%;
   sparse: speed up, size down), which is the fingerprint of
-  environment-driven selection.
+  environment-driven selection. The `experiment` command now makes this formal:
+  each seed also runs a neutral control (traits have no effect on the
+  body), and speed (+39.9% vs a 30.5% drift envelope), metabolism and
+  size clear the envelope in 5/5 seeds while sense does not.
 
 **What is measured today** (in `Stats` and rendered in `report.html`):
 population/food/births/deaths/kills time series, mean *and* standard
@@ -159,6 +162,34 @@ energy ledger check: actual - expected = -5.05e-10
 wrote report-sparse.html (466.9 KB)
 ```
 
+### Selection vs drift experiment
+
+```
+$ python3 -m evoscape experiment --scenario sparse --seeds 5 --ticks 1500
+experiment: sparse, seeds 1,2,3,4,5, 1500 ticks, observed vs neutral control (44.5s)
+  observed seed 1   speed  +19.7%  sense  +15.0%  metabolism  -30.1%  size  -41.7%
+  observed seed 2   speed  +23.0%  sense   +5.1%  metabolism  -42.1%  size  -36.7%
+  observed seed 3   speed  +69.8%  sense  +19.9%  metabolism  -27.2%  size  -51.0%
+  observed seed 4   speed  +40.1%  sense   +8.7%  metabolism  -32.9%  size  -36.1%
+  observed seed 5   speed  +46.8%  sense  -20.8%  metabolism  -37.4%  size  -47.7%
+  neutral  seed 1   speed   -2.7%  sense   -0.4%  metabolism   -3.9%  size   -0.3%
+  neutral  seed 2   speed   +0.9%  sense   +8.8%  metabolism   -7.1%  size  +19.2%
+  neutral  seed 3   speed  +26.5%  sense  -16.9%  metabolism   -0.2%  size  +14.8%
+  neutral  seed 4   speed   +8.9%  sense   +9.6%  metabolism   +8.3%  size   -8.4%
+  neutral  seed 5   speed   +0.2%  sense   -0.9%  metabolism   -7.4%  size  +24.0%
+  trait       observed   neutral  envelope  agree  verdict
+  speed         +39.9%     +6.8%     30.5%   5/5   selection
+  sense          +5.6%     +0.0%     21.4%   4/5   drift
+  metabolism    -33.9%     -2.1%     15.0%   5/5   selection
+  size          -42.6%     +9.9%     37.2%   5/5   selection
+```
+
+Every seed is run twice: once normally and once as the neutral control, where genomes
+mutate and are inherited but have no effect on the body. A trait gets the `selection`
+verdict only if its mean shift lies outside the drift envelope (|neutral mean| + `--k`
+neutral SDs, default 2) and all replicates moved the same way. `--seeds` accepts `5`,
+`3-7` or `1,4,9`; `--json` prints every number.
+
 Options: `--seed N`, `--ticks N`, `--sample N` (stats interval), `--frame-every N`
 (replay interval), `--out FILE` (omit for a text-only run). Runs are fully deterministic
 for a given seed.
@@ -213,10 +244,9 @@ seed 1, 1500 ticks); per-generation bookkeeping; report structure, valid SVG and
 Most milestones attack the hard problem — sharper quantitative proof of
 selection, each landing as a new scored experiment in the harness:
 
-* **Selection-vs-drift control**: a neutral run (selection removed, e.g.
-      death by lottery) so each trait shift comes with a drift envelope
-      the observed shift must exceed — today's evidence is cross-seed
-      replication; this makes it a formal test
+* **Selection-vs-drift control**: done (`experiment` command, neutral
+      bodies); next, report a p-value from a permutation test instead of
+      a fixed 2-SD envelope
 * **Fitness-landscape measurement**: bin creatures by trait value, plot
       reproductive success per bin per generation, and report the
       selection gradient per trait
