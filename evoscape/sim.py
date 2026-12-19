@@ -67,6 +67,7 @@ class Simulation(object):
         self.deaths = 0
         self.kills = 0
         self.observers = []
+        self._block_keys = {}
         founder = founder or Genome()
         for _ in range(population):
             g = founder.mutate(self.rng, founder_spread)
@@ -132,18 +133,27 @@ class Simulation(object):
         return best, best_score * self.phys.food_energy
 
     def _neighbours(self, c, buckets):
-        bx, by = int(c.x) // _BUCKET, int(c.y) // _BUCKET
-        nbx = (self.width + _BUCKET - 1) // _BUCKET
-        nby = (self.height + _BUCKET - 1) // _BUCKET
-        seen = set()
-        for ix in (bx - 1, bx, bx + 1):
-            for iy in (by - 1, by, by + 1):
-                key = (ix % nbx, iy % nby)
-                if key in seen:
-                    continue
-                seen.add(key)
-                for o in buckets.get(key, ()):
-                    yield o
+        """Creatures in the 3x3 block of buckets around ``c`` (as one list)."""
+        key = (int(c.x) // _BUCKET, int(c.y) // _BUCKET)
+        keys = self._block_keys.get(key)
+        if keys is None:
+            bx, by = key
+            nbx = (self.width + _BUCKET - 1) // _BUCKET
+            nby = (self.height + _BUCKET - 1) // _BUCKET
+            keys = []
+            for ix in (bx - 1, bx, bx + 1):
+                for iy in (by - 1, by, by + 1):
+                    k = (ix % nbx, iy % nby)
+                    if k not in keys:
+                        keys.append(k)
+            self._block_keys[key] = keys
+        out = []
+        get = buckets.get
+        for k in keys:
+            b = get(k)
+            if b:
+                out.extend(b)
+        return out
 
     def _delta(self, ax, ay, bx, by):
         """Shortest toroidal displacement from a to b."""
@@ -154,13 +164,20 @@ class Simulation(object):
     def _find_prey(self, c, buckets):
         best, best_score = None, 0.0
         sense = c.genome.sense
+        size = c.genome.size
+        ratio = self.phys.predation_ratio
+        eff = self.phys.predation_efficiency
+        cx, cy, w, h = c.x, c.y, self.width, self.height
+        hw, hh = w / 2.0, h / 2.0
         for o in self._neighbours(c, buckets):
-            if o is c or not o.alive or not self.phys.can_eat(c, o):
+            # same test as Physiology.can_eat, inlined: this is the hot loop
+            if size < ratio * o.genome.size or o is c or not o.alive:
                 continue
-            dx, dy = self._delta(c.x, c.y, o.x, o.y)
+            dx = (o.x - cx + hw) % w - hw
+            dy = (o.y - cy + hh) % h - hh
             d = math.hypot(dx, dy)
             if d <= sense:
-                score = o.energy * self.phys.predation_efficiency / (1.0 + d)
+                score = o.energy * eff / (1.0 + d)
                 if score > best_score:
                     best_score, best = score, o
         return best, best_score
@@ -204,10 +221,15 @@ class Simulation(object):
         self.ledger.food_eaten += got * self.phys.food_energy
 
     def _hunt(self, c, buckets):
+        size = c.genome.size
+        ratio = self.phys.predation_ratio
+        cx, cy, w, h = c.x, c.y, self.width, self.height
+        hw, hh = w / 2.0, h / 2.0
         for o in self._neighbours(c, buckets):
-            if o is c or not o.alive or not self.phys.can_eat(c, o):
+            if size < ratio * o.genome.size or o is c or not o.alive:
                 continue
-            dx, dy = self._delta(c.x, c.y, o.x, o.y)
+            dx = (o.x - cx + hw) % w - hw
+            dy = (o.y - cy + hh) % h - hh
             if dx * dx + dy * dy <= 0.75 * 0.75:
                 cap = self.phys.max_energy(c.genome)
                 gain = min(o.energy * self.phys.predation_efficiency, max(0.0, cap - c.energy))

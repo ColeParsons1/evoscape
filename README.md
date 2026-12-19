@@ -40,8 +40,8 @@ python3 -m unittest discover -s tests -v
 population/food/births/deaths/kills time series, mean *and* standard
 deviation of every trait per sample, per-generation trait means at birth,
 deaths by cause, generations reached, and the ledger residual. Scale: a
-1500-tick meadow run with ~100–140 creatures simulates in 11.0 s and
-reaches 17 generations (sparse: 4.1 s, 16 generations); runs are fully
+1500-tick meadow run with ~100–140 creatures simulates in 5.9 s and
+reaches 17 generations (sparse: 3.7 s, 16 generations); runs are fully
 deterministic per seed. The bar not yet met: a fitness-landscape
 measurement (trait value vs. reproductive success surface) and a
 speciation/adaptive-radiation metric — both are roadmap items below.
@@ -121,7 +121,7 @@ scenario meadow, seed 1: 140 creatures on a 72x48 world
   tick   900  pop   96  speed 1.644  sense 2.205  metabolism 0.817  size 2.360
   tick  1200  pop  104  speed 1.528  sense 2.279  metabolism 0.695  size 2.453
   tick  1500  pop  106  speed 1.386  sense 2.342  metabolism 0.581  size 2.465
-simulated 1500 ticks in 15.0s
+simulated 1500 ticks in 5.9s
 tick 1500: population 106, food 167.0, births 1003, deaths 1037, kills 817
   speed      1.018 -> 1.386  (+36.2%)
   sense      1.990 -> 2.342  (+17.7%)
@@ -140,7 +140,7 @@ scenario sparse, seed 1: 120 creatures on a 64x48 world
   tick   900  pop   67  speed 1.196  sense 2.463  metabolism 0.795  size 0.774
   tick  1200  pop   76  speed 1.192  sense 2.424  metabolism 0.754  size 0.660
   tick  1500  pop   79  speed 1.230  sense 2.283  metabolism 0.712  size 0.592
-simulated 1500 ticks in 5.5s
+simulated 1500 ticks in 3.7s
 tick 1500: population 79, food 53.8, births 485, deaths 526, kills 0
   speed      1.028 -> 1.230  (+19.7%)
   sense      1.985 -> 2.283  (+15.0%)

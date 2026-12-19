@@ -69,11 +69,10 @@ class FoodGrid(object):
     # -- dynamics -----------------------------------------------------------
     def regrow(self):
         r, s = self.growth_rate, self.spore
-        food, cap = self.food, self.capacity
-        for i in range(len(food)):
-            k = cap[i]
-            if k <= 0.0:
-                continue
-            f = food[i]
-            f += r * f * (1.0 - f / k) + s * k
-            food[i] = k if f > k else f
+        # one comprehension instead of an indexed loop; full cells (f == k)
+        # would come out at exactly k anyway, so they skip the arithmetic
+        self.food = [
+            f if k <= 0.0 else k if f == k else
+            (k if (g := f + (r * f * (1.0 - f / k) + s * k)) > k else g)
+            for f, k in zip(self.food, self.capacity)
+        ]

@@ -85,6 +85,18 @@ class ForagingTests(unittest.TestCase):
             self.assertAlmostEqual(score, 0.25 * food_energy)
 
 
+class PredationBoundaryTests(unittest.TestCase):
+    def test_exact_size_ratio_can_eat_and_just_below_cannot(self):
+        for big_size, expect in ((1.35, 1), (1.3499, 0)):
+            sim = Simulation(10, 10, population=0, seed=1,
+                             food={"capacity": 0.0, "spore": 0.0})
+            big = sim._spawn(Genome(speed=0.5, size=big_size), 5.0, 5.0, 3.0, 0, None)
+            sim._spawn(Genome(speed=0.1, size=1.0), 5.3, 5.0, 2.0, 0, None)
+            self.assertEqual(sim.phys.can_eat(big, sim.creatures[1]), bool(expect))
+            sim.step()
+            self.assertEqual(sim.kills, expect, big_size)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)
