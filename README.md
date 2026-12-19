@@ -204,7 +204,20 @@ selection moves the mean in standard deviations. Its signs match the observed sh
 Options: `--seed N`, `--ticks N`, `--sample N` (stats interval), `--frame-every N`
 (replay interval), `--out FILE` (omit for a text-only run). Scenario settings can be
 overridden: `--size WxH`, `--population N`, `--predation` / `--no-predation`, and
-`--neutral` for a single drift-control run. Turning predation off in the meadow is a
+`--neutral` for a single drift-control run. `--csv series.csv` saves the sampled time
+series (tick, population, food, births, deaths, kills, and mean and SD of every trait):
+
+```
+$ python3 -m evoscape run --scenario seasonal --ticks 400 --sample 100 --csv series.csv
+...
+wrote series.csv (5 samples)
+$ head -3 series.csv
+tick,population,food,births,deaths,kills,speed,speed_sd,sense,sense_sd,metabolism,metabolism_sd,size,size_sd
+0,120,972.203309,0,0,0,1.027745,0.134391,1.98507,0.227389,1.018514,0.108513,1.015574,0.131376
+100,355,55.065297,291,56,0,1.051329,0.141563,1.991184,0.24328,1.024159,0.119889,0.996965,0.138832
+```
+
+ Turning predation off in the meadow is a
 one-flag controlled experiment: the size arms race reverses (+143.5% with predators,
 -44.8% without):
 

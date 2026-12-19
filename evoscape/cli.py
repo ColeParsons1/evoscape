@@ -119,6 +119,9 @@ def cmd_run(args):
         print(line)
     err = sim.total_energy() - sim.expected_energy()
     print("energy ledger check: actual - expected = %.2e" % err)
+    if args.csv:
+        n = stats.write_csv(args.csv)
+        print("wrote %s (%d samples)" % (args.csv, n))
     if rec is not None:
         size = write_report(args.out, sim, stats, rec, title="evoscape: %s ecosystem" % args.scenario,
                             scenario=args.scenario)
@@ -137,6 +140,7 @@ def build_parser():
     r.add_argument("--sample", type=_positive, default=10, help="stats sampling interval (ticks)")
     r.add_argument("--frame-every", type=_positive, default=5, help="replay frame interval (ticks)")
     r.add_argument("--out", help="write report.html here")
+    r.add_argument("--csv", help="write the sampled time series as CSV")
     r.add_argument("--size", type=_size, help="world size WxH (default: the scenario's)")
     r.add_argument("--population", type=_positive, help="founding population")
     pred = r.add_mutually_exclusive_group()

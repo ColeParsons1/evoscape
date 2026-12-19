@@ -136,6 +136,25 @@ class Stats(object):
             out.append(row)
         return out
 
+    def series_columns(self):
+        cols = ["tick", "population", "food", "births", "deaths", "kills"]
+        for name in TRAITS:
+            cols += [name, name + "_sd"]
+        return cols
+
+    def write_csv(self, path):
+        """Write the sampled time series (one row per sample) as CSV."""
+        import csv
+        cols = self.series_columns()
+        with open(path, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(cols)
+            for row in self.series:
+                w.writerow(["" if row[c] != row[c] else
+                            (round(row[c], 6) if isinstance(row[c], float) else row[c])
+                            for c in cols])
+        return len(self.series)
+
     def trait_series(self, name):
         return [(r["tick"], r[name]) for r in self.series if r[name] == r[name]]
 

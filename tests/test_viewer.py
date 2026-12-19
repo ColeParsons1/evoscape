@@ -84,6 +84,22 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("exceeds max_population", err.getvalue())
 
+    def test_cli_writes_series_csv(self):
+        import csv
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "s.csv")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["run", "--scenario", "rich", "--ticks", "50", "--sample", "10",
+                           "--csv", path])
+            self.assertEqual(rc, 0)
+            self.assertIn("wrote %s (6 samples)" % path, buf.getvalue())
+            with open(path, newline="") as fh:
+                rows = list(csv.DictReader(fh))
+        self.assertEqual([int(r["tick"]) for r in rows], [0, 10, 20, 30, 40, 50])
+        self.assertEqual(int(rows[0]["population"]), 120)
+        self.assertGreater(float(rows[-1]["speed_sd"]), 0)
+
     def test_cli_rejects_non_positive_intervals(self):
         for argv in (["run", "--sample", "0"], ["run", "--frame-every", "0"],
                      ["run", "--ticks", "-5"], ["run", "--ticks", "ten"],
