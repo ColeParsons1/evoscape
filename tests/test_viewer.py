@@ -9,17 +9,23 @@ import unittest
 import xml.dom.minidom
 
 from evoscape import Stats, make_scenario
+from evoscape.creatures import TRAIT_RANGES
 from evoscape.cli import main
 from evoscape.viewer import FrameRecorder, build_report, line_chart_svg
 
 
 class ViewerTests(unittest.TestCase):
-    def test_recorder_packs_five_bytes_per_creature(self):
+    def test_recorder_packs_six_bytes_per_creature(self):
         sim = make_scenario("rich", seed=1)
         rec = FrameRecorder(every=5, food_every=2).attach(sim)
         sim.run(20)
         self.assertEqual(rec.ticks, [0, 5, 10, 15, 20])
-        self.assertEqual(len(base64.b64decode(rec.frames[-1])), 5 * sim.population())
+        raw = base64.b64decode(rec.frames[-1])
+        self.assertEqual(len(raw), 6 * sim.population())
+        lo, hi = TRAIT_RANGES["metabolism"]
+        for k, c in enumerate(sim.creatures):
+            m = lo + raw[6 * k + 5] / 255.0 * (hi - lo)
+            self.assertLess(abs(m - c.genome.metabolism), (hi - lo) / 255.0)
         self.assertEqual(len(rec.food), 3)
         self.assertEqual(len(rec.food[0]), sim.width * sim.height)
 

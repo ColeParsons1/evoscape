@@ -1,7 +1,8 @@
 """report.html: canvas replay of a run plus SVG trait charts.
 
 Replay data is packed compactly: every recorded frame stores each creature
-as five bytes (x, y, speed, size, sense quantised to 0..255) in base64, and
+as six bytes (x, y, speed, size, sense, metabolism quantised to 0..255) in
+base64, and
 the food grid is stored as one hex digit (16 levels) per cell every few
 frames.
 """
@@ -46,6 +47,7 @@ class FrameRecorder(object):
         w, h = sim.width, sim.height
         buf = bytearray()
         sp, sz, se = TRAIT_RANGES["speed"], TRAIT_RANGES["size"], TRAIT_RANGES["sense"]
+        me = TRAIT_RANGES["metabolism"]
         for c in sim.creatures:
             g = c.genome
             buf.append(min(255, int(c.x / w * 256)))
@@ -53,6 +55,7 @@ class FrameRecorder(object):
             buf.append(_q(g.speed, *sp))
             buf.append(_q(g.size, *sz))
             buf.append(_q(g.sense, *se))
+            buf.append(_q(g.metabolism, *me))
         self.frames.append(base64.b64encode(bytes(buf)).decode("ascii"))
         self.ticks.append(sim.tick_count)
         if (len(self.frames) - 1) % self.food_every == 0:
@@ -252,7 +255,7 @@ svg .axis { stroke:#484f58; }
       <button id="fwd">&#9654;</button>
       <input id="scrub" type="range" min="0" value="0">
       <label>speed <input id="speed" type="range" min="1" max="60" value="20"></label>
-      <label>colour by <select id="colour"><option value="2">speed</option><option value="4">sense</option><option value="3">size</option></select></label>
+      <label>colour by <select id="colour"><option value="2">speed</option><option value="4">sense</option><option value="3">size</option><option value="5">metabolism</option></select></label>
     </div>
     <div class="legend"><span id="lo"></span><div class="ramp" id="ramp"></div><span id="hi"></span>
       <span style="margin-left:14px">dot size = body size &middot; green = food biomass</span></div>
@@ -300,9 +303,10 @@ const DATA = __DATA__;
     return "rgb(" + Math.round(a[0] + (b[0]-a[0])*f) + "," + Math.round(a[1] + (b[1]-a[1])*f) + "," + Math.round(a[2] + (b[2]-a[2])*f) + ")";
   }
   $("ramp").style.background = "linear-gradient(90deg," + [0, .33, .66, 1].map(ramp).join(",") + ")";
-  const NAMES = {2: "speed", 3: "size", 4: "sense"};
+  const B = 6;  // bytes per creature: x, y, speed, size, sense, metabolism
+  const NAMES = {2: "speed", 3: "size", 4: "sense", 5: "metabolism"};
   const QLO = {}, QHI = {};  // observed range of each quantised channel over the run
-  [2, 3, 4].forEach(c => { let lo = 255, hi = 0; frames.forEach(f => { for (let i = c; i < f.length; i += 5) { if (f[i] < lo) lo = f[i]; if (f[i] > hi) hi = f[i]; } }); QLO[c] = lo; QHI[c] = Math.max(hi, lo + 1); });
+  [2, 3, 4, 5].forEach(c => { let lo = 255, hi = 0; frames.forEach(f => { for (let i = c; i < f.length; i += B) { if (f[i] < lo) lo = f[i]; if (f[i] > hi) hi = f[i]; } }); QLO[c] = lo; QHI[c] = Math.max(hi, lo + 1); });
   function legend() {
     const c = +$("colour").value, k = NAMES[c];
     $("lo").textContent = k + " " + deq(QLO[c], k).toFixed(2); $("hi").textContent = deq(QHI[c], k).toFixed(2);
@@ -324,8 +328,8 @@ const DATA = __DATA__;
     drawFood(Math.min(DATA.food.length - 1, Math.floor(idx / DATA.foodEvery)));
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(foodCanvas, 0, 0, cv.width, cv.height);
-    let ms = 0, mse = 0, msz = 0; const n = fr.length / 5;
-    for (let i = 0; i < fr.length; i += 5) {
+    let ms = 0, mse = 0, msz = 0; const n = fr.length / B;
+    for (let i = 0; i < fr.length; i += B) {
       const x = fr[i] / 256 * cv.width, y = fr[i+1] / 256 * cv.height;
       const size = deq(fr[i+3], "size");
       ms += deq(fr[i+2], "speed"); msz += size; mse += deq(fr[i+4], "sense");

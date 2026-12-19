@@ -104,7 +104,7 @@ Two reports are committed so the repository is viewable immediately:
   offspring, age, cause) and per-trait standardised selection differentials; sampled time series (population, food, births,
   deaths, kills, mean and SD of every trait) and a per-generation table of mean traits at
   birth; deaths by cause.
-* `evoscape/viewer.py`: `FrameRecorder` (5 bytes per creature per frame, base64; food as
+* `evoscape/viewer.py`: `FrameRecorder` (6 bytes per creature per frame, base64; food as
   one hex digit per cell) and `build_report` (canvas replay with play/pause/step/scrub/
   speed and colour-by selector, run summary, energy ledger, 8 SVG charts including a fitness landscape).
 * `evoscape/cli.py`: `scenarios` and `run` commands.
@@ -142,7 +142,7 @@ tick 1500: population 106, food 167.0, births 1003, deaths 1037, kills 817
 generations reached: 17
 selection differential over 1037 finished lives (SD units): speed +0.12  sense +0.05  metabolism -0.17  size +0.22
 energy ledger check: actual - expected = 2.27e-09
-wrote report.html (497.7 KB)
+wrote report.html (539.0 KB)
 ```
 
 ```
@@ -162,7 +162,7 @@ tick 1500: population 79, food 53.8, births 485, deaths 526, kills 0
 generations reached: 16
 selection differential over 526 finished lives (SD units): speed +0.14  sense +0.12  metabolism -0.23  size -0.29
 energy ledger check: actual - expected = -5.05e-10
-wrote report-sparse.html (468.8 KB)
+wrote report-sparse.html (510.0 KB)
 ```
 
 ### Selection vs drift experiment
@@ -211,7 +211,7 @@ python3 -m http.server 8000
 then open <http://localhost:8000/report.html> (meadow) or
 <http://localhost:8000/report-sparse.html> (sparse). Press Play (or space) to replay the
 run, drag the scrubber to jump, and use "colour by" to switch the creature colouring
-between speed, sense and size; the colour bar shows the range seen in the run. The charts
+between speed, sense, size and metabolism; the colour bar shows the range seen in the run. The charts
 below the replay show population, standing food, each trait mean over time, and the mean
 traits of each generation at birth, plus a fitness landscape: finished lives split into
 trait quintiles with the mean offspring of each (in the sparse report the smallest-bodied
