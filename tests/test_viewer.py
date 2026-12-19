@@ -69,14 +69,31 @@ class ViewerTests(unittest.TestCase):
             self.assertGreater(os.path.getsize(out), 5000)
 
 
+    def test_cli_run_overrides(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main(["run", "--scenario", "meadow", "--ticks", "20", "--no-predation",
+                       "--size", "30x20", "--population", "25", "--neutral"])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertIn("25 creatures on a 30x20 world, no predation (neutral control", out)
+        self.assertIn("kills 0", out)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            rc = main(["run", "--population", "5000", "--ticks", "1"])
+        self.assertEqual(rc, 2)
+        self.assertIn("exceeds max_population", err.getvalue())
+
     def test_cli_rejects_non_positive_intervals(self):
         for argv in (["run", "--sample", "0"], ["run", "--frame-every", "0"],
-                     ["run", "--ticks", "-5"], ["run", "--ticks", "ten"]):
+                     ["run", "--ticks", "-5"], ["run", "--ticks", "ten"],
+                     ["run", "--size", "2x2"], ["run", "--size", "big"],
+                     ["run", "--predation", "--no-predation"]):
             err = io.StringIO()
             with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(err):
                 main(argv)
             self.assertEqual(cm.exception.code, 2, argv)
-            self.assertIn("error: argument", err.getvalue())
+            self.assertIn("error: argument", err.getvalue(), argv)
 
 
 if __name__ == "__main__":

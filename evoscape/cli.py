@@ -1,6 +1,7 @@
 """Command-line interface: ``python3 -m evoscape run --scenario meadow ...``."""
 
 import argparse
+import sys
 import time
 
 from . import experiment as _experiment
@@ -68,12 +69,38 @@ def cmd_scenarios(args):
     return 0
 
 
+def _size(text):
+    try:
+        w, h = (int(v) for v in text.lower().split("x"))
+    except ValueError:
+        raise argparse.ArgumentTypeError("size looks like 64x48, got %r" % text)
+    if w < 4 or h < 4 or w * h > 250000:
+        raise argparse.ArgumentTypeError("size must be at least 4x4 and at most 250k cells")
+    return w, h
+
+
+def _overrides(args):
+    """Scenario keyword overrides from the optional run flags."""
+    kw = {}
+    if args.size:
+        kw["width"], kw["height"] = args.size
+    if args.population is not None:
+        kw["population"] = args.population
+    if args.predation is not None:
+        kw["predation"] = args.predation
+    if args.neutral:
+        kw["neutral"] = True
+    return kw
+
+
 def cmd_run(args):
-    sim = make_scenario(args.scenario, seed=args.seed)
+    sim = make_scenario(args.scenario, seed=args.seed, **_overrides(args))
     stats = Stats(sample_every=args.sample).attach(sim)
     rec = FrameRecorder(every=args.frame_every).attach(sim) if args.out else None
-    print("scenario %s, seed %d: %d creatures on a %dx%d world" % (
-        args.scenario, args.seed, sim.population(), sim.width, sim.height))
+    print("scenario %s, seed %d: %d creatures on a %dx%d world%s%s" % (
+        args.scenario, args.seed, sim.population(), sim.width, sim.height,
+        "" if sim.predation else ", no predation",
+        " (neutral control: genomes have no effect)" if sim.neutral else ""))
     t0 = time.time()
     chunk = max(1, args.ticks // 5)
     done = 0
@@ -110,6 +137,15 @@ def build_parser():
     r.add_argument("--sample", type=_positive, default=10, help="stats sampling interval (ticks)")
     r.add_argument("--frame-every", type=_positive, default=5, help="replay frame interval (ticks)")
     r.add_argument("--out", help="write report.html here")
+    r.add_argument("--size", type=_size, help="world size WxH (default: the scenario's)")
+    r.add_argument("--population", type=_positive, help="founding population")
+    pred = r.add_mutually_exclusive_group()
+    pred.add_argument("--predation", dest="predation", action="store_true", default=None,
+                      help="turn predation on")
+    pred.add_argument("--no-predation", dest="predation", action="store_false",
+                      help="turn predation off")
+    r.add_argument("--neutral", action="store_true",
+                   help="drift control: genomes are inherited but have no effect")
     r.set_defaults(func=cmd_run)
 
     e = sub.add_parser("experiment", help="replicate a scenario with a neutral drift control")
@@ -129,4 +165,8 @@ def main(argv=None):
     if not getattr(args, "func", None):
         parser.print_help()
         return 1
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ValueError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2

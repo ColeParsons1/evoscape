@@ -199,7 +199,31 @@ selection moves the mean in standard deviations. Its signs match the observed sh
 (meadow: size +0.22; sparse: size -0.29, speed +0.14).
 
 Options: `--seed N`, `--ticks N`, `--sample N` (stats interval), `--frame-every N`
-(replay interval), `--out FILE` (omit for a text-only run). Runs are fully deterministic
+(replay interval), `--out FILE` (omit for a text-only run). Scenario settings can be
+overridden: `--size WxH`, `--population N`, `--predation` / `--no-predation`, and
+`--neutral` for a single drift-control run. Turning predation off in the meadow is a
+one-flag controlled experiment: the size arms race reverses (+143.5% with predators,
+-44.8% without):
+
+```
+$ python3 -m evoscape run --scenario meadow --seed 1 --ticks 1500 --no-predation
+scenario meadow, seed 1: 140 creatures on a 72x48 world, no predation
+  tick   300  pop  210  speed 1.069  sense 2.046  metabolism 0.951  size 0.898
+  tick   600  pop  199  speed 1.100  sense 2.101  metabolism 0.861  size 0.754
+  tick   900  pop  165  speed 1.101  sense 2.109  metabolism 0.748  size 0.672
+  tick  1200  pop  201  speed 1.090  sense 1.992  metabolism 0.630  size 0.611
+  tick  1500  pop  224  speed 1.066  sense 1.874  metabolism 0.554  size 0.559
+simulated 1500 ticks in 7.7s
+tick 1500: population 224, food 55.6, births 1017, deaths 933, kills 0
+  speed      1.018 -> 1.066  (+4.7%)
+  sense      1.990 -> 1.874  (-5.8%)
+  metabolism 1.015 -> 0.554  (-45.4%)
+  size       1.012 -> 0.559  (-44.8%)
+generations reached: 14
+selection differential over 933 finished lives (SD units): speed +0.02  sense -0.02  metabolism -0.31  size -0.31
+energy ledger check: actual - expected = 5.09e-09
+```
+ Runs are fully deterministic
 for a given seed.
 
 ## Viewing in a browser
