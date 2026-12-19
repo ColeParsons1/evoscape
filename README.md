@@ -174,7 +174,7 @@ wrote report-sparse.html (510.6 KB)
 
 ```
 $ python3 -m evoscape experiment --scenario sparse --seeds 5 --ticks 1500
-experiment: sparse, seeds 1,2,3,4,5, 1500 ticks, observed vs neutral control (44.5s)
+experiment: sparse, seeds 1,2,3,4,5, 1500 ticks, observed vs neutral control (44.0s)
   observed seed 1   speed  +19.7%  sense  +15.0%  metabolism  -30.1%  size  -41.7%
   observed seed 2   speed  +23.0%  sense   +5.1%  metabolism  -42.1%  size  -36.7%
   observed seed 3   speed  +69.8%  sense  +19.9%  metabolism  -27.2%  size  -51.0%
@@ -185,18 +185,21 @@ experiment: sparse, seeds 1,2,3,4,5, 1500 ticks, observed vs neutral control (44
   neutral  seed 3   speed  +26.5%  sense  -16.9%  metabolism   -0.2%  size  +14.8%
   neutral  seed 4   speed   +8.9%  sense   +9.6%  metabolism   +8.3%  size   -8.4%
   neutral  seed 5   speed   +0.2%  sense   -0.9%  metabolism   -7.4%  size  +24.0%
-  trait       observed   neutral  envelope  agree  verdict
-  speed         +39.9%     +6.8%     30.5%   5/5   selection
-  sense          +5.6%     +0.0%     21.4%   4/5   drift
-  metabolism    -33.9%     -2.1%     15.0%   5/5   selection
-  size          -42.6%     +9.9%     37.2%   5/5   selection
+  trait       observed   neutral  envelope  agree       p  verdict
+  speed         +39.9%     +6.8%     30.5%   5/5    0.024  selection
+  sense          +5.6%     +0.0%     21.4%   4/5    0.500  drift
+  metabolism    -33.9%     -2.1%     15.0%   5/5    0.008  selection
+  size          -42.6%     +9.9%     37.2%   5/5    0.008  selection
 ```
 
 Every seed is run twice: once normally and once as the neutral control, where genomes
 mutate and are inherited but have no effect on the body. A trait gets the `selection`
 verdict only if its mean shift lies outside the drift envelope (|neutral mean| + `--k`
 neutral SDs, default 2) and all replicates moved the same way. `--seeds` accepts `5`,
-`3-7` or `1,4,9`; `--json` prints every number.
+`3-7` or `1,4,9`; `--json` prints every number. The `p` column is a permutation test of
+the observed against the neutral shifts (exact when there are at most 20,000 relabellings):
+with 5 + 5 seeds the smallest possible two-sided p is 2/252 = 0.008, which metabolism and
+size reach.
 
 The bimodality line is Sarle's coefficient for each trait at the end of the run (normal
 1/3, uniform 5/9); values above 5/9 are starred as a first hint that the population is
@@ -306,8 +309,8 @@ Most milestones attack the hard problem — sharper quantitative proof of
 selection, each landing as a new scored experiment in the harness:
 
 * **Selection-vs-drift control**: done (`experiment` command, neutral
-      bodies); next, report a p-value from a permutation test instead of
-      a fixed 2-SD envelope
+      bodies, 2-SD envelope plus permutation p-values); next, more seeds
+      per experiment in parallel processes for smaller attainable p
 * **Fitness-landscape measurement**: done as quintile profiles and
       selection differentials over the whole run; next, per-generation
       landscapes and multivariate gradients (regression on all traits)

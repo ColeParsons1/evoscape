@@ -54,12 +54,13 @@ def cmd_experiment(args):
             else:
                 print("  %-8s seed %-3d " % (label, seed) +
                       "  ".join("%s %+6.1f%%" % (t, shift[t]) for t in TRAITS))
-    print("  %-10s %9s %9s %9s %6s  verdict" % ("trait", "observed", "neutral", "envelope", "agree"))
+    print("  %-10s %9s %9s %9s %6s %7s  verdict" % (
+        "trait", "observed", "neutral", "envelope", "agree", "p"))
     for t in TRAITS:
         v = res["verdicts"][t]
-        print("  %-10s %+8.1f%% %+8.1f%% %8.1f%% %3d/%-2d  %s" % (
+        print("  %-10s %+8.1f%% %+8.1f%% %8.1f%% %3d/%-2d %7.3f  %s" % (
             t, v["observed_mean"], v["neutral_mean"], v["envelope"], v["same_direction"],
-            v["replicates"], v["verdict"]))
+            v["replicates"], v["p_value"], v["verdict"]))
     return 0
 
 

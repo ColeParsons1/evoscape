@@ -33,6 +33,27 @@ class VerdictTests(unittest.TestCase):
             experiment.drift_verdicts([(1, None)], neu)
 
 
+class PermutationTests(unittest.TestCase):
+    def test_exact_test_on_separated_groups(self):
+        # 3 vs 3 fully separated: only the observed split and its mirror are as extreme
+        self.assertAlmostEqual(experiment.permutation_p([10, 11, 12], [0, 1, 2]), 2 / 20.0)
+
+    def test_identical_groups_give_p_one(self):
+        self.assertEqual(experiment.permutation_p([1, 2, 3], [1, 2, 3]), 1.0)
+
+    def test_sampled_test_is_seeded_and_close_to_exact(self):
+        a, b = [5, 6, 7, 8, 9, 6, 7], [1, 2, 3, 4, 5, 2, 3]
+        exact = experiment.permutation_p(a, b)
+        approx = experiment.permutation_p(a, b, limit=2000, seed=3)
+        self.assertEqual(approx, experiment.permutation_p(a, b, limit=2000, seed=3))
+        self.assertAlmostEqual(approx, exact, delta=0.01)
+
+    def test_verdicts_carry_p_values(self):
+        v = experiment.drift_verdicts(fake([(20, 0, 0, 0), (25, 0, 0, 0)]),
+                                      fake([(0, 0, 0, 0), (1, 0, 0, 0)]))
+        self.assertAlmostEqual(v["speed"]["p_value"], 2 / 6.0)
+
+
 class ShiftTests(unittest.TestCase):
     def test_trait_shift_matches_a_manual_run(self):
         from evoscape import make_scenario

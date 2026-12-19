@@ -6,7 +6,8 @@ import math
 from .creatures import TRAITS
 from .sim import make_scenario
 
-__all__ = ["trait_shift", "replicate", "drift_verdicts", "run_experiment"]
+__all__ = ["trait_shift", "replicate", "drift_verdicts", "run_experiment",
+           "permutation_p"]
 
 
 def trait_shift(scenario, seed, ticks, neutral=False):
@@ -32,6 +33,36 @@ def _mean_sd(values):
     return m, sd
 
 
+def permutation_p(a, b, limit=20000, seed=0):
+    """Two-sided permutation p-value for a difference in means of ``a`` and ``b``.
+
+    Every way of relabelling the pooled values into groups of the original
+    sizes is tried when there are at most ``limit`` of them (exact test);
+    otherwise ``limit`` seeded random relabellings are drawn.  The p-value
+    counts relabellings whose |mean difference| is at least the observed one,
+    the observed labelling included.
+    """
+    import itertools
+    import random
+    pooled = list(a) + list(b)
+    na, n = len(a), len(a) + len(b)
+    total = sum(pooled)
+    observed = abs(sum(a) / float(na) - (total - sum(a)) / float(n - na))
+    tol = 1e-12 * max(1.0, observed)
+
+    def diff(idx):
+        sa = sum(pooled[i] for i in idx)
+        return abs(sa / float(na) - (total - sa) / float(n - na))
+
+    combos = math.factorial(n) // (math.factorial(na) * math.factorial(n - na))
+    if combos <= limit:
+        hits = sum(1 for idx in itertools.combinations(range(n), na) if diff(idx) >= observed - tol)
+        return hits / float(combos)
+    rng = random.Random(seed)
+    hits = 1 + sum(1 for _ in range(limit) if diff(rng.sample(range(n), na)) >= observed - tol)
+    return hits / float(limit + 1)
+
+
 def drift_verdicts(observed, neutral, k=2.0):
     """Compare observed shifts with the neutral (drift-only) envelope.
 
@@ -39,6 +70,7 @@ def drift_verdicts(observed, neutral, k=2.0):
     over the neutral seeds.  A trait is called ``selection`` when the mean
     observed shift lies outside the envelope *and* every observed seed moved
     the same way; otherwise ``drift``.  Extinct replicates are skipped.
+    ``p_value`` is a permutation test of observed against neutral shifts.
     Returns ``{trait: {...}}`` with the numbers behind each verdict.
     """
     obs = [s for _, s in observed if s]
@@ -56,7 +88,8 @@ def drift_verdicts(observed, neutral, k=2.0):
         selected = abs(om) > envelope and same_sign == len(ov)
         out[t] = {"observed_mean": om, "observed_sd": osd, "neutral_mean": nm,
                   "neutral_sd": nsd, "envelope": envelope, "same_direction": same_sign,
-                  "replicates": len(ov), "verdict": "selection" if selected else "drift"}
+                  "replicates": len(ov), "p_value": permutation_p(ov, nv),
+                  "verdict": "selection" if selected else "drift"}
     return out
 
 
