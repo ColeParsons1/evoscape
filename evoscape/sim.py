@@ -344,6 +344,12 @@ SCENARIOS = {
                    "food": {"growth_rate": 0.03, "capacity": 1.0, "spore": 0.001,
                             "initial_fill": 0.6, "patchiness": 1.0}},
     },
+    "seasonal": {
+        "description": "Patchy food whose regrowth swings with 400-tick seasons; no predators.",
+        "kwargs": {"width": 64, "height": 48, "population": 120, "predation": False,
+                   "food": {"growth_rate": 0.04, "capacity": 1.0, "patchiness": 0.6,
+                            "season_period": 400, "season_amplitude": 0.9}},
+    },
     "rich": {
         "description": "Abundant, fast-regrowing food without predators.",
         "kwargs": {"width": 64, "height": 48, "population": 120, "predation": False,

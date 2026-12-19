@@ -17,6 +17,12 @@ class EnergyAccountingTests(unittest.TestCase):
         self.assertGreater(sim.ledger.food_eaten, 0)
         self.assertGreater(sim.births, 0)
 
+    def test_ledger_balances_through_seasons(self):
+        sim = make_scenario("seasonal", seed=2)
+        sim.run(250)
+        self.assertBalanced(sim)
+        self.assertEqual(sim.food.time, 250)
+
     def test_ledger_balances_without_predation(self):
         sim = make_scenario("rich", seed=2)
         sim.run(200)

@@ -46,6 +46,30 @@ class FoodGridTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=kw):
                 FoodGrid(4, 4, **kw)
 
+    def test_seasonal_growth_rate_cycles(self):
+        g = FoodGrid(2, 2, growth_rate=0.1, season_period=8, season_amplitude=0.5)
+        rates = []
+        for _ in range(9):
+            rates.append(round(g.current_growth_rate(), 9))
+            g.regrow()
+        self.assertEqual(rates[0], 0.1)
+        self.assertEqual(rates[2], 0.15)       # summer peak at a quarter period
+        self.assertEqual(rates[6], 0.05)       # winter trough
+        self.assertEqual(rates[8], rates[0])
+        flat = FoodGrid(2, 2, growth_rate=0.1)
+        flat.regrow()
+        self.assertEqual(flat.current_growth_rate(), 0.1)
+
+    def test_winter_slows_regrowth(self):
+        def regrown(start):
+            g = FoodGrid(1, 1, growth_rate=0.2, spore=0.0, initial_fill=0.2,
+                         season_period=100, season_amplitude=1.0)
+            g.time = start
+            for _ in range(10):
+                g.regrow()
+            return g.food[0]
+        self.assertGreater(regrown(20), regrown(70) + 0.05)   # summer vs winter
+
     def test_take_is_bounded(self):
         g = FoodGrid(3, 3, capacity=1.0, initial_fill=0.4)
         i = g.index(4, -1)  # wraps

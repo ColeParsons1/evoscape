@@ -83,7 +83,9 @@ Two reports are committed so the repository is viewable immediately:
 
 * `evoscape/world.py`: `FoodGrid` with logistic regrowth `f += r f (1 - f/K)`, a spore term
   for recovery, per-cell carrying capacity from an optional patchy fertility map, hard cap
-  at capacity.
+  at capacity, and optional seasons (growth rate `r * (1 + A sin(2 pi t / P))`). The
+  `seasonal` scenario (P = 400, A = 0.9) cycles the population between about 150 and 230
+  over 1600 ticks on seed 1 while speed rises 17.2% and size falls 47.6%.
 * `evoscape/creatures.py`: `Genome` (immutable, seeded mutation with clamped ranges),
   `Physiology` (all cost and capacity constants in one place), `Creature`.
 * `evoscape/sim.py`: the tick loop: regrow, sense (nearest/best food cell within the
@@ -91,7 +93,7 @@ Two reports are committed so the repository is viewable immediately:
   (starvation, eaten, old age), reproduce with mutation. An energy `Ledger` records food
   eaten, predation gain, metabolic, movement and birth costs, and prey/death losses;
   creature energy always equals `initial + inflow - outflow` (checked to ~1e-9).
-  Scenarios: `meadow`, `sparse`, `rich`. `Simulation(neutral=True)` (or
+  Scenarios: `meadow`, `sparse`, `rich`, `seasonal`. `Simulation(neutral=True)` (or
   `make_scenario(..., neutral=True)`) is the drift control: genomes are inherited and
   mutated as usual but every body is the founder's, so traits cannot affect fitness. On
   sparse seed 1 over 1500 ticks the real run moves speed +19.7% and size -41.7%; the
@@ -122,6 +124,7 @@ All commands run from the repository root.
 $ python3 -m evoscape scenarios
 meadow   Rich, patchy meadow with predation enabled.
 rich     Abundant, fast-regrowing food without predators.
+seasonal Patchy food whose regrowth swings with 400-tick seasons; no predators.
 sparse   A few isolated food patches in a barren world: rewards fast foragers.
 ```
 
@@ -292,8 +295,9 @@ selection, each landing as a new scored experiment in the harness:
 * **Statistical tests in the suite**: done for sparse (3 seeds, 800
       ticks, speed/metabolism/size must beat the neutral envelope in every
       seed); next, the same for the meadow size arms race
-* Seasons and moving fertility patches — adaptation-to-change
-      experiments, scored by lag between optimum and mean trait
+* Seasons are in (`seasonal`); next, moving fertility patches and
+      adaptation-to-change experiments scored by the lag between the
+      optimum and the mean trait
 * Behaviour genes (flee, flock, ambush) and herbivore/carnivore diet
       genes — new traits for the same experiment machinery
 * Faster engine (numpy-free cell lists, or an optional C extension) for
