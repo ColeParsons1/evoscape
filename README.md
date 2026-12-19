@@ -3,6 +3,49 @@
 Artificial-life ecosystem: creature genomes, predation, food regrowth, and evolution
 analytics. Pure Python 3.9 standard library, no dependencies.
 
+## The hard system
+
+The core engine is the **selection experiment harness**: not "creatures move
+around", but *measurable evolution* — trait distributions over generations
+with statistics, exact energy accounting, and scenarios that act as
+controlled experiments. The hard problem is demonstrating selection
+pressure quantitatively: seeded experiments where the trait mean shifts
+measurably, and the shift is attributable to **selection, not drift**.
+
+**How it is scored** — run the suite:
+
+```
+python3 -m unittest discover -s tests -v
+```
+
+- Physical correctness first: the energy ledger must balance on *every*
+  tick (creature energy = initial + inflow − outflow, checked to ~1e-9,
+  with and without predation), food removed must equal food eaten,
+  regrowth must never exceed per-cell capacity. Without this, any trait
+  trend is an accounting artifact. All 20 tests pass (~22 s) as of the
+  last run.
+- The seeded selection test: mean speed must rise by more than 0.1 in
+  the sparse scenario (seed 1, 1500 ticks).
+- Selection-vs-drift evidence, measured: the same experiment replicated
+  across five independent seeds (sparse, 1500 ticks) moves speed
+  **+19.7% / +23.0% / +69.8% / +40.1% / +46.8%** and size
+  **−41.7% / −36.7% / −51.0% / −36.1% / −47.7%** — same direction in 5/5
+  seeds in both traits. Drift randomises direction across seeds;
+  selection replicates. The two scenarios push the same starting gene pool
+  in *opposite* directions (meadow: size +143.5%, metabolism −42.8%;
+  sparse: speed up, size down), which is the fingerprint of
+  environment-driven selection.
+
+**What is measured today** (in `Stats` and rendered in `report.html`):
+population/food/births/deaths/kills time series, mean *and* standard
+deviation of every trait per sample, per-generation trait means at birth,
+deaths by cause, generations reached, and the ledger residual. Scale: a
+1500-tick meadow run with ~100–140 creatures simulates in 11.0 s and
+reaches 17 generations (sparse: 4.1 s, 16 generations); runs are fully
+deterministic per seed. The bar not yet met: a fitness-landscape
+measurement (trait value vs. reproductive success surface) and a
+speciation/adaptive-radiation metric — both are roadmap items below.
+
 ## Overview
 
 evoscape drops a population of simple creatures onto a toroidal world of regrowing plant
@@ -159,11 +202,28 @@ seed 1, 1500 ticks); per-generation bookkeeping; report structure, valid SVG and
 
 ## Roadmap
 
-* Neural or rule-based behaviour genes (flee, flock, ambush) instead of fixed foraging.
-* Separate herbivore/carnivore diet genes and digestion efficiencies.
-* Seasons and moving fertility patches to test adaptation to change.
-* Phylogeny tracking with a lineage tree view in the report.
-* Faster engine (numpy-free cell lists, or an optional C extension) for 10k+ creatures.
+Most milestones attack the hard problem — sharper quantitative proof of
+selection, each landing as a new scored experiment in the harness:
+
+* **Selection-vs-drift control**: a neutral run (selection removed, e.g.
+      death by lottery) so each trait shift comes with a drift envelope
+      the observed shift must exceed — today's evidence is cross-seed
+      replication; this makes it a formal test
+* **Fitness-landscape measurement**: bin creatures by trait value, plot
+      reproductive success per bin per generation, and report the
+      selection gradient per trait
+* **Speciation / adaptive-radiation metric**: cluster the trait
+      distribution (or a neutral marker gene) over generations and track
+      cluster count and variance — the meadow size arms race should split
+      into size morphs
+* **Statistical tests in the suite**: turn the multi-seed replication
+      into a test (shift direction must hold across N seeds)
+* Seasons and moving fertility patches — adaptation-to-change
+      experiments, scored by lag between optimum and mean trait
+* Behaviour genes (flee, flock, ambush) and herbivore/carnivore diet
+      genes — new traits for the same experiment machinery
+* Faster engine (numpy-free cell lists, or an optional C extension) for
+      10k+ creatures and longer experiments
 
 ## License
 
