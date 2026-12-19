@@ -93,6 +93,10 @@ Two reports are committed so the repository is viewable immediately:
   mutated as usual but every body is the founder's, so traits cannot affect fitness. On
   sparse seed 1 over 1500 ticks the real run moves speed +19.7% and size -41.7%; the
   neutral run moves them -2.7% and -0.3%.
+* `evoscape/experiment.py`: selection-vs-drift harness. `replicate` runs a scenario over
+  several seeds, `drift_verdicts` compares each trait's mean shift with the neutral
+  control's drift envelope (|neutral mean| + 2 neutral SD) and calls it `selection` only
+  when it lies outside the envelope and every replicate moved the same way.
 * `evoscape/stats.py`: `Stats` observer: sampled time series (population, food, births,
   deaths, kills, mean and SD of every trait) and a per-generation table of mean traits at
   birth; deaths by cause.
