@@ -128,6 +128,31 @@ class NeutralControlTests(unittest.TestCase):
                          [(c.x, c.energy) for c in b.creatures])
 
 
+class FitnessTests(unittest.TestCase):
+    def test_selection_differential_formula(self):
+        from evoscape.stats import selection_differential
+        # offspring rise with the trait: positive; z sd = 1, cov = 1, mean w = 2
+        self.assertAlmostEqual(selection_differential([1.0, 3.0], [1, 3]), 0.5)
+        self.assertAlmostEqual(selection_differential([1.0, 3.0], [3, 1]), -0.5)
+        nan = selection_differential([2.0, 2.0], [0, 4])
+        self.assertTrue(nan != nan)
+        nan = selection_differential([1.0, 2.0], [0, 0])
+        self.assertTrue(nan != nan)
+
+    def test_offspring_are_credited_to_parents(self):
+        sim = make_scenario("rich", seed=6)
+        stats = Stats(sample_every=50).attach(sim)
+        sim.run(200)
+        credited = sum(r["offspring"] for r in stats.lives) + sum(stats._offspring.values())
+        self.assertEqual(credited, sim.births)
+        self.assertEqual(len(stats.lives), sim.deaths)
+        sel = stats.selection_differentials()
+        self.assertEqual(sorted(sel), ["metabolism", "sense", "size", "speed"])
+        self.assertTrue(all(v == v for v in sel.values()))
+        late = stats.selection_differentials(since_tick=100)
+        self.assertNotEqual(late, sel)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)

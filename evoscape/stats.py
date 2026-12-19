@@ -4,7 +4,7 @@ import math
 
 from .creatures import TRAITS
 
-__all__ = ["Stats", "mean_sd"]
+__all__ = ["Stats", "mean_sd", "selection_differential"]
 
 
 def mean_sd(values):
@@ -16,6 +16,25 @@ def mean_sd(values):
     return (m, math.sqrt(var))
 
 
+def selection_differential(values, fitness):
+    """Standardised selection differential: cov(z, w) / (mean(w) * sd(z)).
+
+    ``values`` are trait values, ``fitness`` the matching offspring counts.
+    It is the shift in trait mean, in trait standard deviations, that
+    selection makes within one generation (Lande & Arnold).  ``nan`` when it
+    is undefined (fewer than two lives, no offspring, or no trait variance).
+    """
+    n = len(values)
+    if n < 2 or n != len(fitness):
+        return float("nan")
+    mz, sz = mean_sd(values)
+    mw = sum(fitness) / float(n)
+    if mw <= 0 or sz <= 0:
+        return float("nan")
+    cov = sum((z - mz) * (w - mw) for z, w in zip(values, fitness)) / n
+    return cov / (mw * sz)
+
+
 class Stats(object):
     """Simulation observer collecting time series and generation tables.
 
@@ -23,6 +42,8 @@ class Stats(object):
       standing food, births/deaths/kills so far and mean/sd of every trait.
     * ``generations`` -- for every generation number, the count of creatures
       born into it and the mean of each trait at birth.
+    * ``lives`` -- one record per finished life: traits, offspring count,
+      age at death and cause, the raw material for fitness measurements.
     """
 
     def __init__(self, sample_every=10):
@@ -30,6 +51,8 @@ class Stats(object):
         self.series = []
         self._gen = {}
         self.deaths_by_cause = {}
+        self.lives = []
+        self._offspring = {}
 
     def attach(self, sim):
         sim.observers.append(self)
@@ -39,6 +62,8 @@ class Stats(object):
         return self
 
     def on_birth(self, c):
+        if c.parent is not None:
+            self._offspring[c.parent] = self._offspring.get(c.parent, 0) + 1
         row = self._gen.get(c.generation)
         if row is None:
             row = self._gen[c.generation] = [0, [0.0] * len(TRAITS)]
@@ -48,6 +73,21 @@ class Stats(object):
 
     def on_death(self, c, cause):
         self.deaths_by_cause[cause] = self.deaths_by_cause.get(cause, 0) + 1
+        self.lives.append({"traits": c.genome.as_tuple(),
+                           "offspring": self._offspring.pop(c.id, 0),
+                           "age": c.age, "cause": cause, "generation": c.generation,
+                           "born": c.born})
+
+    def selection_differentials(self, since_tick=0):
+        """Per-trait standardised selection differential over finished lives.
+
+        Lives of creatures born before ``since_tick`` are skipped, so the
+        founders' artificial start can be excluded.
+        """
+        lives = [r for r in self.lives if r["born"] >= since_tick]
+        w = [r["offspring"] for r in lives]
+        return dict((name, selection_differential([r["traits"][i] for r in lives], w))
+                    for i, name in enumerate(TRAITS))
 
     def on_tick(self, sim):
         if sim.tick_count % self.sample_every == 0:
@@ -92,4 +132,8 @@ class Stats(object):
                 lines.append("  %-10s %.3f -> extinct" % (name, a))
         gens = self.generations
         lines.append("generations reached: %d" % gens[-1]["generation"])
+        sel = self.selection_differentials()
+        if self.lives:
+            lines.append("selection differential over %d finished lives (SD units): %s" % (
+                len(self.lives), "  ".join("%s %+.2f" % (t, sel[t]) for t in TRAITS)))
         return lines

@@ -100,7 +100,8 @@ Two reports are committed so the repository is viewable immediately:
   several seeds, `drift_verdicts` compares each trait's mean shift with the neutral
   control's drift envelope (|neutral mean| + 2 neutral SD) and calls it `selection` only
   when it lies outside the envelope and every replicate moved the same way.
-* `evoscape/stats.py`: `Stats` observer: sampled time series (population, food, births,
+* `evoscape/stats.py`: `Stats` observer: a record of every finished life (traits,
+  offspring, age, cause) and per-trait standardised selection differentials; sampled time series (population, food, births,
   deaths, kills, mean and SD of every trait) and a per-generation table of mean traits at
   birth; deaths by cause.
 * `evoscape/viewer.py`: `FrameRecorder` (5 bytes per creature per frame, base64; food as
@@ -139,6 +140,7 @@ tick 1500: population 106, food 167.0, births 1003, deaths 1037, kills 817
   metabolism 1.015 -> 0.581  (-42.8%)
   size       1.012 -> 2.465  (+143.5%)
 generations reached: 17
+selection differential over 1037 finished lives (SD units): speed +0.12  sense +0.05  metabolism -0.17  size +0.22
 energy ledger check: actual - expected = 2.27e-09
 wrote report.html (495.8 KB)
 ```
@@ -158,6 +160,7 @@ tick 1500: population 79, food 53.8, births 485, deaths 526, kills 0
   metabolism 1.019 -> 0.712  (-30.1%)
   size       1.016 -> 0.592  (-41.7%)
 generations reached: 16
+selection differential over 526 finished lives (SD units): speed +0.14  sense +0.12  metabolism -0.23  size -0.29
 energy ledger check: actual - expected = -5.05e-10
 wrote report-sparse.html (466.9 KB)
 ```
@@ -189,6 +192,11 @@ mutate and are inherited but have no effect on the body. A trait gets the `selec
 verdict only if its mean shift lies outside the drift envelope (|neutral mean| + `--k`
 neutral SDs, default 2) and all replicates moved the same way. `--seeds` accepts `5`,
 `3-7` or `1,4,9`; `--json` prints every number.
+
+The selection differential line is measured directly from finished lives: for each trait,
+cov(trait, offspring) / (mean offspring x trait SD), i.e. how far one generation of
+selection moves the mean in standard deviations. Its signs match the observed shifts
+(meadow: size +0.22; sparse: size -0.29, speed +0.14).
 
 Options: `--seed N`, `--ticks N`, `--sample N` (stats interval), `--frame-every N`
 (replay interval), `--out FILE` (omit for a text-only run). Runs are fully deterministic
