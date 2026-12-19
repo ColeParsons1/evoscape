@@ -43,6 +43,20 @@ class ShiftTests(unittest.TestCase):
         self.assertAlmostEqual(shift["size"], 100 * (b["size"] - a["size"]) / a["size"])
 
 
+class ReplicatedSelectionTest(unittest.TestCase):
+    """The headline scored experiment: sparse food selects for fast, small,
+    thrifty bodies in every seed, beyond what the neutral control drifts."""
+
+    def test_sparse_selection_beats_drift_in_all_seeds(self):
+        res = experiment.run_experiment("sparse", [1, 2, 3], 800)
+        v = res["verdicts"]
+        for trait, sign in (("speed", 1), ("metabolism", -1), ("size", -1)):
+            self.assertEqual(v[trait]["verdict"], "selection", (trait, v[trait]))
+            self.assertEqual(v[trait]["same_direction"], 3)
+            self.assertGreater(sign * v[trait]["observed_mean"], 10.0)
+            self.assertLess(abs(v[trait]["neutral_mean"]), 10.0)
+
+
 class CliTests(unittest.TestCase):
     def test_seed_specs(self):
         from evoscape.cli import _seeds

@@ -254,8 +254,9 @@ selection, each landing as a new scored experiment in the harness:
       distribution (or a neutral marker gene) over generations and track
       cluster count and variance — the meadow size arms race should split
       into size morphs
-* **Statistical tests in the suite**: turn the multi-seed replication
-      into a test (shift direction must hold across N seeds)
+* **Statistical tests in the suite**: done for sparse (3 seeds, 800
+      ticks, speed/metabolism/size must beat the neutral envelope in every
+      seed); next, the same for the meadow size arms race
 * Seasons and moving fertility patches — adaptation-to-change
       experiments, scored by lag between optimum and mean trait
 * Behaviour genes (flee, flock, ambush) and herbivore/carnivore diet
