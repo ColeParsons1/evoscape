@@ -53,5 +53,15 @@ class ViewerTests(unittest.TestCase):
             self.assertGreater(os.path.getsize(out), 5000)
 
 
+    def test_cli_rejects_non_positive_intervals(self):
+        for argv in (["run", "--sample", "0"], ["run", "--frame-every", "0"],
+                     ["run", "--ticks", "-5"], ["run", "--ticks", "ten"]):
+            err = io.StringIO()
+            with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(err):
+                main(argv)
+            self.assertEqual(cm.exception.code, 2, argv)
+            self.assertIn("error: argument", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

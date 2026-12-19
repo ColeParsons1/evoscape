@@ -1,12 +1,21 @@
 """Command-line interface: ``python3 -m evoscape run --scenario meadow ...``."""
 
 import argparse
-import sys
 import time
 
 from .sim import SCENARIOS, make_scenario
 from .stats import Stats
 from .viewer import FrameRecorder, write_report
+
+
+def _positive(text):
+    try:
+        n = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a whole number, got %r" % text)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be at least 1, got %d" % n)
+    return n
 
 
 def cmd_scenarios(args):
@@ -53,9 +62,9 @@ def build_parser():
     r = sub.add_parser("run", help="run a scenario")
     r.add_argument("--scenario", default="meadow", choices=sorted(SCENARIOS))
     r.add_argument("--seed", type=int, default=1)
-    r.add_argument("--ticks", type=int, default=1500)
-    r.add_argument("--sample", type=int, default=10, help="stats sampling interval (ticks)")
-    r.add_argument("--frame-every", type=int, default=5, help="replay frame interval (ticks)")
+    r.add_argument("--ticks", type=_positive, default=1500)
+    r.add_argument("--sample", type=_positive, default=10, help="stats sampling interval (ticks)")
+    r.add_argument("--frame-every", type=_positive, default=5, help="replay frame interval (ticks)")
     r.add_argument("--out", help="write report.html here")
     r.set_defaults(func=cmd_run)
     return p
@@ -67,7 +76,4 @@ def main(argv=None):
     if not getattr(args, "func", None):
         parser.print_help()
         return 1
-    if getattr(args, "ticks", 1) <= 0:
-        print("error: --ticks must be positive", file=sys.stderr)
-        return 2
     return args.func(args)
