@@ -97,6 +97,37 @@ class PredationBoundaryTests(unittest.TestCase):
             self.assertEqual(sim.kills, expect, big_size)
 
 
+class NeutralControlTests(unittest.TestCase):
+    def test_bodies_are_the_founder_but_genomes_still_mutate(self):
+        sim = make_scenario("rich", seed=3, neutral=True)
+        sim.run(120)
+        self.assertGreater(sim.births, 0)
+        self.assertTrue(all(c.pheno is sim.founder for c in sim.creatures))
+        self.assertGreater(len(set(c.genome.as_tuple() for c in sim.creatures)), 10)
+        self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), delta=1e-6)
+
+    def test_genome_has_no_effect_on_a_neutral_body(self):
+        def stride(neutral):
+            sim = Simulation(20, 20, population=0, seed=1, predation=False, neutral=neutral,
+                             food={"capacity": 0.0, "spore": 0.0})
+            c = sim._spawn(Genome(speed=3.0, sense=6.0, size=2.5), 10.0, 10.0, 3.0, 0, None)
+            sim.initial_energy = sim.total_energy()
+            sim.step()
+            return 3.0 - c.energy
+        spent_neutral, spent_real = stride(True), stride(False)
+        founder = Genome()
+        phys = Physiology()
+        expected = phys.idle_cost(founder) + phys.move_cost(founder, founder.speed)
+        self.assertAlmostEqual(spent_neutral, expected)
+        self.assertGreater(spent_real, 2 * spent_neutral)
+
+    def test_neutral_flag_off_is_the_default_history(self):
+        a = make_scenario("meadow", seed=5).run(60)
+        b = make_scenario("meadow", seed=5, neutral=False).run(60)
+        self.assertEqual([(c.x, c.energy) for c in a.creatures],
+                         [(c.x, c.energy) for c in b.creatures])
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)

@@ -98,11 +98,11 @@ class Physiology(object):
         return self.capacity * g.size
 
     def can_eat(self, predator, prey):
-        return predator.genome.size >= self.predation_ratio * prey.genome.size
+        return predator.pheno.size >= self.predation_ratio * prey.pheno.size
 
 
 class Creature(object):
-    __slots__ = ("id", "parent", "generation", "genome", "x", "y", "heading",
+    __slots__ = ("id", "parent", "generation", "genome", "pheno", "x", "y", "heading",
                  "energy", "age", "alive", "kills", "born")
 
     def __init__(self, cid, genome, x, y, energy, generation=0, parent=None, heading=0.0, born=0):
@@ -110,6 +110,7 @@ class Creature(object):
         self.parent = parent
         self.generation = generation
         self.genome = genome
+        self.pheno = genome      # the body that pays costs; differs only in neutral runs
         self.x = x
         self.y = y
         self.heading = heading

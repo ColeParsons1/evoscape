@@ -44,11 +44,16 @@ class Simulation(object):
 
     Everything random goes through ``self.rng`` so a given seed and
     configuration always reproduce the same history.
+
+    ``neutral=True`` is the drift control: genomes are still inherited and
+    mutated exactly as usual, but every creature's body (its phenotype,
+    ``c.pheno``) is the founder genome, so traits cannot affect survival or
+    reproduction and any change in their means is drift.
     """
 
     def __init__(self, width=64, height=48, population=120, seed=1, physiology=None,
                  food=None, founder=None, founder_spread=0.12, predation=True,
-                 max_population=1500):
+                 max_population=1500, neutral=False):
         self.rng = random.Random(seed)
         self.seed = seed
         self.width = width
@@ -69,6 +74,8 @@ class Simulation(object):
         self.observers = []
         self._block_keys = {}
         founder = founder or Genome()
+        self.founder = founder
+        self.neutral = bool(neutral)
         for _ in range(population):
             g = founder.mutate(self.rng, founder_spread)
             self._spawn(g, self.rng.uniform(0, width), self.rng.uniform(0, height),
@@ -79,6 +86,8 @@ class Simulation(object):
     def _spawn(self, genome, x, y, energy, generation, parent):
         c = Creature(self.next_id, genome, x % self.width, y % self.height, energy,
                      generation, parent, self.rng.uniform(0, 2 * math.pi), self.tick_count)
+        if self.neutral:
+            c.pheno = self.founder
         self.next_id += 1
         self.creatures.append(c)
         for obs in self.observers:
@@ -117,8 +126,8 @@ class Simulation(object):
     def _find_food(self, c):
         food, w, h = self.food.food, self.width, self.height
         cx, cy = int(c.x), int(c.y)
-        sense = c.genome.sense
-        threshold = 0.25 * self.phys.bite_size(c.genome)
+        sense = c.pheno.sense
+        threshold = 0.25 * self.phys.bite_size(c.pheno)
         best, best_score = None, 0.0
         for d, dx, dy in _OFFSETS:
             if d > sense:
@@ -163,15 +172,15 @@ class Simulation(object):
 
     def _find_prey(self, c, buckets):
         best, best_score = None, 0.0
-        sense = c.genome.sense
-        size = c.genome.size
+        sense = c.pheno.sense
+        size = c.pheno.size
         ratio = self.phys.predation_ratio
         eff = self.phys.predation_efficiency
         cx, cy, w, h = c.x, c.y, self.width, self.height
         hw, hh = w / 2.0, h / 2.0
         for o in self._neighbours(c, buckets):
             # same test as Physiology.can_eat, inlined: this is the hot loop
-            if size < ratio * o.genome.size or o is c or not o.alive:
+            if size < ratio * o.pheno.size or o is c or not o.alive:
                 continue
             dx = (o.x - cx + hw) % w - hw
             dy = (o.y - cy + hh) % h - hh
@@ -183,7 +192,7 @@ class Simulation(object):
         return best, best_score
 
     def _move(self, c, target):
-        g = c.genome
+        g = c.pheno
         if target is None:
             c.heading += self.rng.gauss(0.0, 0.5)
             dist = g.speed
@@ -211,27 +220,27 @@ class Simulation(object):
         c.y = (c.y + dy) % self.height
 
     def _graze(self, c):
-        cap = self.phys.max_energy(c.genome)
+        cap = self.phys.max_energy(c.pheno)
         room = (cap - c.energy) / self.phys.food_energy
         if room <= 0:
             return
-        want = min(self.phys.bite_size(c.genome), room)
+        want = min(self.phys.bite_size(c.pheno), room)
         got = self.food.take(self.food.index(c.x, c.y), want)
         c.energy += got * self.phys.food_energy
         self.ledger.food_eaten += got * self.phys.food_energy
 
     def _hunt(self, c, buckets):
-        size = c.genome.size
+        size = c.pheno.size
         ratio = self.phys.predation_ratio
         cx, cy, w, h = c.x, c.y, self.width, self.height
         hw, hh = w / 2.0, h / 2.0
         for o in self._neighbours(c, buckets):
-            if size < ratio * o.genome.size or o is c or not o.alive:
+            if size < ratio * o.pheno.size or o is c or not o.alive:
                 continue
             dx = (o.x - cx + hw) % w - hw
             dy = (o.y - cy + hh) % h - hh
             if dx * dx + dy * dy <= 0.75 * 0.75:
-                cap = self.phys.max_energy(c.genome)
+                cap = self.phys.max_energy(c.pheno)
                 gain = min(o.energy * self.phys.predation_efficiency, max(0.0, cap - c.energy))
                 self.ledger.prey_loss += o.energy
                 self.ledger.predation_gain += gain
@@ -251,12 +260,13 @@ class Simulation(object):
 
     def _reproduce(self, c):
         phys = self.phys
-        if c.energy < phys.birth_fraction * phys.max_energy(c.genome):
+        if c.energy < phys.birth_fraction * phys.max_energy(c.pheno):
             return
         if len(self.creatures) + len(self._newborn) >= self.max_population:
             return
         child_genome = c.genome.mutate(self.rng)
-        cost = phys.birth_cost * child_genome.size
+        # in a neutral run every body is the founder's, child included
+        cost = phys.birth_cost * (self.founder.size if self.neutral else child_genome.size)
         share = (c.energy - cost) / 2.0
         self.ledger.birth_cost += cost
         c.energy = share
@@ -282,8 +292,8 @@ class Simulation(object):
             if not c.alive:
                 continue
             c.age += 1
-            self._spend(c, phys.basal_cost(c.genome), "metabolic")
-            self._spend(c, phys.sensing_cost(c.genome), "metabolic")
+            self._spend(c, phys.basal_cost(c.pheno), "metabolic")
+            self._spend(c, phys.sensing_cost(c.pheno), "metabolic")
             target, score = self._find_food(c)
             if self.predation:
                 prey, pscore = self._find_prey(c, buckets)
