@@ -44,6 +44,16 @@ class ViewerTests(unittest.TestCase):
         data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
         self.assertEqual(len(data["frames"]), 13)
 
+    def test_replay_has_keyboard_stepping(self):
+        sim = make_scenario("rich", seed=1)
+        stats = Stats(10).attach(sim)
+        rec = FrameRecorder(5).attach(sim)
+        sim.run(10)
+        html = build_report(sim, stats, rec)
+        for key in ("ArrowRight", "ArrowLeft", "Home", "End"):
+            self.assertIn('e.code === "%s"' % key, html)
+        self.assertIn('if (tag === "INPUT") return;', html)
+
     def test_chart_handles_flat_and_empty_series(self):
         xml.dom.minidom.parseString(line_chart_svg([("a", "#fff", [(0, 1.0), (10, 1.0)])], "flat"))
         xml.dom.minidom.parseString(line_chart_svg([("a", "#fff", [])], "empty"))
