@@ -154,6 +154,12 @@ def build_report(sim, stats, recorder, title="evoscape report", scenario=""):
         charts.append(line_chart_svg(
             [(name, TRAIT_COLOURS[name], stats.trait_series(name))],
             "Mean %s over time" % name))
+    land = [(name, TRAIT_COLOURS[name],
+             [(k + 1, row[3]) for k, row in enumerate(stats.fitness_landscape(name))])
+            for name in TRAITS]
+    charts.append(line_chart_svg(land, "Offspring per life by trait quintile (fitness landscape)",
+                                 xlabel="quintile: 1 = lowest trait values, 5 = highest",
+                                 y_from_zero=True))
     gen_rows = [g for g in gens if g["count"] >= 3]
     charts.append(line_chart_svg(
         [(name, TRAIT_COLOURS[name], [(g["generation"], g[name]) for g in gen_rows]) for name in TRAITS],

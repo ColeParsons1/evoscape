@@ -32,7 +32,7 @@ class ViewerTests(unittest.TestCase):
         self.assertTrue(html.startswith("<!DOCTYPE html>"))
         self.assertNotIn("<script src", html)
         svgs = re.findall(r"<svg.*?</svg>", html, re.S)
-        self.assertEqual(len(svgs), 7)
+        self.assertEqual(len(svgs), 8)
         for s in svgs:
             xml.dom.minidom.parseString(s)
         data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))

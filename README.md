@@ -106,7 +106,7 @@ Two reports are committed so the repository is viewable immediately:
   birth; deaths by cause.
 * `evoscape/viewer.py`: `FrameRecorder` (5 bytes per creature per frame, base64; food as
   one hex digit per cell) and `build_report` (canvas replay with play/pause/step/scrub/
-  speed and colour-by selector, run summary, energy ledger, 7 SVG charts).
+  speed and colour-by selector, run summary, energy ledger, 8 SVG charts including a fitness landscape).
 * `evoscape/cli.py`: `scenarios` and `run` commands.
 
 ## Requirements
@@ -142,7 +142,7 @@ tick 1500: population 106, food 167.0, births 1003, deaths 1037, kills 817
 generations reached: 17
 selection differential over 1037 finished lives (SD units): speed +0.12  sense +0.05  metabolism -0.17  size +0.22
 energy ledger check: actual - expected = 2.27e-09
-wrote report.html (495.8 KB)
+wrote report.html (497.7 KB)
 ```
 
 ```
@@ -162,7 +162,7 @@ tick 1500: population 79, food 53.8, births 485, deaths 526, kills 0
 generations reached: 16
 selection differential over 526 finished lives (SD units): speed +0.14  sense +0.12  metabolism -0.23  size -0.29
 energy ledger check: actual - expected = -5.05e-10
-wrote report-sparse.html (466.9 KB)
+wrote report-sparse.html (468.8 KB)
 ```
 
 ### Selection vs drift experiment
@@ -213,7 +213,9 @@ then open <http://localhost:8000/report.html> (meadow) or
 run, drag the scrubber to jump, and use "colour by" to switch the creature colouring
 between speed, sense and size; the colour bar shows the range seen in the run. The charts
 below the replay show population, standing food, each trait mean over time, and the mean
-traits of each generation at birth. The files are self-contained and also open directly
+traits of each generation at birth, plus a fitness landscape: finished lives split into
+trait quintiles with the mean offspring of each (in the sparse report the smallest-bodied
+fifth averaged 1.31 offspring per life, the largest 0.45). The files are self-contained and also open directly
 from disk.
 
 ## Library example
@@ -255,9 +257,9 @@ selection, each landing as a new scored experiment in the harness:
 * **Selection-vs-drift control**: done (`experiment` command, neutral
       bodies); next, report a p-value from a permutation test instead of
       a fixed 2-SD envelope
-* **Fitness-landscape measurement**: bin creatures by trait value, plot
-      reproductive success per bin per generation, and report the
-      selection gradient per trait
+* **Fitness-landscape measurement**: done as quintile profiles and
+      selection differentials over the whole run; next, per-generation
+      landscapes and multivariate gradients (regression on all traits)
 * **Speciation / adaptive-radiation metric**: cluster the trait
       distribution (or a neutral marker gene) over generations and track
       cluster count and variance — the meadow size arms race should split

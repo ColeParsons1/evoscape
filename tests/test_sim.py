@@ -139,6 +139,16 @@ class FitnessTests(unittest.TestCase):
         nan = selection_differential([1.0, 2.0], [0, 0])
         self.assertTrue(nan != nan)
 
+    def test_fitness_landscape_groups(self):
+        stats = Stats()
+        for z, w in [(0.5, 0), (0.6, 1), (1.0, 1), (1.4, 2), (2.0, 3), (2.2, 3)]:
+            stats.lives.append({"traits": (z, 1, 1, 1), "offspring": w})
+        land = stats.fitness_landscape("speed", groups=3)
+        self.assertEqual([r[2] for r in land], [2, 2, 2])
+        self.assertEqual([r[3] for r in land], [0.5, 1.5, 3.0])
+        self.assertEqual((land[0][0], land[-1][1]), (0.5, 2.2))
+        self.assertEqual(Stats().fitness_landscape("size"), [])
+
     def test_offspring_are_credited_to_parents(self):
         sim = make_scenario("rich", seed=6)
         stats = Stats(sample_every=50).attach(sim)

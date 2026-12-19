@@ -78,6 +78,26 @@ class Stats(object):
                            "age": c.age, "cause": cause, "generation": c.generation,
                            "born": c.born})
 
+    def fitness_landscape(self, trait, groups=5):
+        """Mean offspring per life for equal-sized trait groups (quantiles).
+
+        Lives are sorted by ``trait`` and split into ``groups`` groups of
+        (nearly) equal size.  Returns ``[(trait_lo, trait_hi, lives,
+        mean_offspring), ...]`` from the lowest group to the highest; a rising
+        profile means larger trait values left more offspring.
+        """
+        i = TRAITS.index(trait)
+        ranked = sorted(self.lives, key=lambda r: r["traits"][i])
+        n = len(ranked)
+        out = []
+        for g in range(groups):
+            part = ranked[g * n // groups:(g + 1) * n // groups]
+            if not part:
+                continue
+            out.append((part[0]["traits"][i], part[-1]["traits"][i], len(part),
+                        sum(r["offspring"] for r in part) / float(len(part))))
+        return out
+
     def selection_differentials(self, since_tick=0):
         """Per-trait standardised selection differential over finished lives.
 
