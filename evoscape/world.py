@@ -19,6 +19,14 @@ class FoodGrid(object):
                  initial_fill=0.5, patchiness=0.0, seed=0):
         if width <= 0 or height <= 0:
             raise ValueError("world dimensions must be positive")
+        if capacity < 0:
+            raise ValueError("capacity must be >= 0, got %r" % capacity)
+        if growth_rate < 0 or spore < 0:
+            raise ValueError("growth_rate and spore must be >= 0")
+        if not 0.0 <= initial_fill <= 1.0:
+            raise ValueError("initial_fill must be between 0 and 1, got %r" % initial_fill)
+        if not 0.0 <= patchiness <= 1.0:
+            raise ValueError("patchiness must be between 0 and 1, got %r" % patchiness)
         self.width = int(width)
         self.height = int(height)
         self.growth_rate = float(growth_rate)

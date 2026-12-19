@@ -163,6 +163,14 @@ class FitnessTests(unittest.TestCase):
         self.assertNotEqual(late, sel)
 
 
+class ParameterTests(unittest.TestCase):
+    def test_rejects_bad_population_settings(self):
+        for kw in ({"population": -1}, {"max_population": 0},
+                   {"population": 50, "max_population": 10}):
+            with self.assertRaises(ValueError, msg=kw):
+                Simulation(10, 10, **kw)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)

@@ -54,6 +54,12 @@ class Simulation(object):
     def __init__(self, width=64, height=48, population=120, seed=1, physiology=None,
                  food=None, founder=None, founder_spread=0.12, predation=True,
                  max_population=1500, neutral=False):
+        if population < 0:
+            raise ValueError("population must be >= 0, got %r" % population)
+        if max_population < 1:
+            raise ValueError("max_population must be >= 1, got %r" % max_population)
+        if population > max_population:
+            raise ValueError("population %d exceeds max_population %d" % (population, max_population))
         self.rng = random.Random(seed)
         self.seed = seed
         self.width = width

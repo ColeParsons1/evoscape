@@ -40,6 +40,12 @@ class FoodGridTests(unittest.TestCase):
             g.regrow()
         self.assertGreater(min(g.food), 0.1)
 
+    def test_rejects_out_of_range_parameters(self):
+        for kw in ({"initial_fill": 1.5}, {"initial_fill": -0.1}, {"growth_rate": -0.1},
+                   {"spore": -1}, {"capacity": -2}, {"patchiness": 1.2}):
+            with self.assertRaises(ValueError, msg=kw):
+                FoodGrid(4, 4, **kw)
+
     def test_take_is_bounded(self):
         g = FoodGrid(3, 3, capacity=1.0, initial_fill=0.4)
         i = g.index(4, -1)  # wraps
