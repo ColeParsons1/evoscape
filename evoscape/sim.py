@@ -77,6 +77,7 @@ class Simulation(object):
         self.births = 0
         self.deaths = 0
         self.kills = 0
+        self.blocked_births = 0
         self.observers = []
         self._block_keys = {}
         founder = founder or Genome()
@@ -269,6 +270,7 @@ class Simulation(object):
         if c.energy < phys.birth_fraction * phys.max_energy(c.pheno):
             return
         if len(self.creatures) + len(self._newborn) >= self.max_population:
+            self.blocked_births += 1     # ready to breed but the world is full
             return
         child_genome = c.genome.mutate(self.rng)
         # in a neutral run every body is the founder's, child included

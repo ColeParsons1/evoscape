@@ -177,6 +177,27 @@ class ParameterTests(unittest.TestCase):
                 Simulation(10, 10, **kw)
 
 
+class PopulationCapTests(unittest.TestCase):
+    def test_cap_holds_and_blocked_births_are_counted(self):
+        sim = make_scenario("rich", seed=1, max_population=130)
+        for _ in range(80):
+            sim.step()
+            self.assertLessEqual(sim.population(), 130)
+        self.assertGreater(sim.blocked_births, 0)
+        self.assertAlmostEqual(sim.total_energy(), sim.expected_energy(), delta=1e-6)
+
+    def test_cli_reports_blocked_births(self):
+        import contextlib, io
+        from evoscape.cli import main
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main(["run", "--scenario", "rich", "--ticks", "40", "--max-population", "125"])
+        self.assertIn("births blocked by the population cap (125):", buf.getvalue())
+
+    def test_no_blocked_births_below_cap(self):
+        self.assertEqual(make_scenario("sparse", seed=1).run(50).blocked_births, 0)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_same_seed_same_history(self):
         a = make_scenario("meadow", seed=11).run(120)

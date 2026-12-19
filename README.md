@@ -204,7 +204,10 @@ selection moves the mean in standard deviations. Its signs match the observed sh
 Options: `--seed N`, `--ticks N`, `--sample N` (stats interval), `--frame-every N`
 (replay interval), `--out FILE` (omit for a text-only run). Scenario settings can be
 overridden: `--size WxH`, `--population N`, `--predation` / `--no-predation`, and
-`--neutral` for a single drift-control run. `--csv series.csv` saves the sampled time
+`--neutral` for a single drift-control run, and `--max-population N` (default 1500). When
+creatures are ready to breed but the cap is reached the birth is skipped and counted, e.g.
+`run --scenario rich --ticks 300 --max-population 200` ends with `births blocked by the
+population cap (200): 57647`, a sign the run measures the cap rather than the ecology. `--csv series.csv` saves the sampled time
 series (tick, population, food, births, deaths, kills, and mean and SD of every trait):
 
 ```

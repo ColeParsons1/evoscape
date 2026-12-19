@@ -90,6 +90,8 @@ def _overrides(args):
         kw["predation"] = args.predation
     if args.neutral:
         kw["neutral"] = True
+    if args.max_population is not None:
+        kw["max_population"] = args.max_population
     return kw
 
 
@@ -117,6 +119,9 @@ def cmd_run(args):
     print("simulated %d ticks in %.1fs" % (sim.tick_count, time.time() - t0))
     for line in stats.summary_lines():
         print(line)
+    if sim.blocked_births:
+        print("births blocked by the population cap (%d): %d" % (
+            sim.max_population, sim.blocked_births))
     err = sim.total_energy() - sim.expected_energy()
     print("energy ledger check: actual - expected = %.2e" % err)
     if args.csv:
@@ -143,6 +148,8 @@ def build_parser():
     r.add_argument("--csv", help="write the sampled time series as CSV")
     r.add_argument("--size", type=_size, help="world size WxH (default: the scenario's)")
     r.add_argument("--population", type=_positive, help="founding population")
+    r.add_argument("--max-population", type=_positive,
+                   help="cap on living creatures (default 1500); births beyond it are counted")
     pred = r.add_mutually_exclusive_group()
     pred.add_argument("--predation", dest="predation", action="store_true", default=None,
                       help="turn predation on")
